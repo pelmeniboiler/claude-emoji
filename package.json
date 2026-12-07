@@ -1,0 +1,25 @@
+{
+  "name": "claude-emoji",
+  "version": "1.0.0",
+  "description": "CLAUDE (Cute Little Avatars, Unicode, Dichromatic Emoticons): the Claude sun wearing any face, a monochrome emoji font.",
+  "license": "CC0-1.0",
+  "type": "module",
+  "repository": "github:pelmeniboiler/claude-emoji",
+  "homepage": "https://pelmeniboiler.github.io/blog/claude-emojis.html",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./CLAUDE.otf": "./dist/CLAUDE.otf",
+    "./CLAUDE.woff2": "./dist/CLAUDE.woff2",
+    "./CLAUDE.json": "./dist/CLAUDE.json",
+    "./CLAUDE-LICENSE.txt": "./dist/CLAUDE-LICENSE.txt"
+  },
+  "scripts": {
+    "build": "node build/claudefont.mjs",
+    "preview": "node build/claudefont.mjs preview > preview.svg"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  }
+}

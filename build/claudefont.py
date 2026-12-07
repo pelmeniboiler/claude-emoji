@@ -1,9 +1,9 @@
 # build/claudefont.py — CLAUDE (Cute Little Avatars, Unicode, Dichromatic Emoticons): the Claude sun Theia Vogel drew
-# (build/claude/sun.png, CC0; traced into build/claude/sun.json), wearing any of Symbola's faces.
+# (src/sun.png, CC0; traced into src/sun.json), wearing any of Symbola's faces.
 #
 #   CHROMIUM_PATH=/opt/pw-browsers/chromium node build/claudefont.mjs   (runs this twice: `faces`, then `build`)
-#   → styles/fonts/CLAUDE.otf and .woff2, and CLAUDE.json (its faces, for the emoji viewer); its licence,
-#     styles/fonts/CLAUDE-LICENSE.txt, is kept by hand
+#   → dist/CLAUDE.otf and .woff2, and CLAUDE.json (its faces, for the emoji viewer); its licence, LICENSE, is kept
+#     by hand and copied beside them as dist/CLAUDE-LICENSE.txt
 #
 # Typed as a ZWJ sequence that reads right without the font too: 🌞 (sun with face), a zero-width joiner, a face.
 #   🌞 ZWJ 😭  → the sun wearing Symbola's 😭 (each face Symbola 9 has)
@@ -17,7 +17,10 @@
 # it). The robot's head isn't a ring: it goes whole in the disc, its antenna out on the sun. build/claudefont.mjs
 # draws each so in the browser and traces it. One colour: the ink is the sun and the face, the paper the disc and
 # the gaps, so it follows the text colour like any letter.
-import json, sys
+import json, os, sys
+# The same sources make the same bytes: the font's dates are fixed (fontTools reads SOURCE_DATE_EPOCH), so CI can
+# check that dist/ is what the sources make.
+os.environ.setdefault('SOURCE_DATE_EPOCH', '1767225600')   # 2026-01-01
 from pathlib import Path
 from fontTools.ttLib import TTFont
 from fontTools.fontBuilder import FontBuilder
@@ -31,8 +34,8 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 
 ROOT = Path(__file__).resolve().parent.parent
-SUN = json.loads((ROOT / 'build' / 'claude' / 'sun.json').read_text())
-SYM = TTFont(ROOT / 'styles' / 'fonts' / 'Symbola.ttf')
+SUN = json.loads((ROOT / 'src' / 'sun.json').read_text())
+SYM = TTFont(ROOT / 'src' / 'Symbola.ttf')
 SYM_GS, SYM_CMAP, SYM_UPM = SYM.getGlyphSet(), SYM.getBestCmap(), SYM['head'].unitsPerEm
 
 UPM, FH, BOTTOM, SIDE = 1000, 940, -170, 30      # the sun's height, its foot below the baseline, room either side
@@ -161,9 +164,11 @@ fb.setupNameTable({
 fb.setupOS2(sTypoAscender=900, sTypoDescender=-250, sTypoLineGap=0, usWinAscent=900, usWinDescent=250, achVendID='PLMN', fsType=0)
 fb.setupPost()
 addOpenTypeFeaturesFromString(fb.font, fea)
-out = ROOT / 'styles' / 'fonts' / 'CLAUDE.otf'
+out = ROOT / 'dist' / 'CLAUDE.otf'
 fb.font.save(out)
 w = TTFont(out); w.flavor = 'woff2'; w.save(out.with_suffix('.woff2'))
 # The faces it has, for the emoji viewer.
 out.with_suffix('.json').write_text(json.dumps({'faces': FACES}) + '\n')
+# Its licence goes with it.
+(ROOT / 'dist' / 'CLAUDE-LICENSE.txt').write_text((ROOT / 'LICENSE').read_text())
 print(f"{len(FACES)} faces → {out.name} ({out.stat().st_size // 1024} KB), CLAUDE.woff2 ({out.with_suffix('.woff2').stat().st_size // 1024} KB)")

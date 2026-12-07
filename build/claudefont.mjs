@@ -3,13 +3,13 @@
 //
 //   CHROMIUM_PATH=/opt/pw-browsers/chromium node build/claudefont.mjs [preview]
 //
-// Each face is set on the sun in the browser, in the sun's own pixels (build/claude/sun.json, 720 high):
+// Each face is set on the sun in the browser, in the sun's own pixels (src/sun.json, 720 high):
 //   its ring on the sun's ring (the inside edge of the face's ring on the edge of the disc), so what's inside the
 //   ring is in the disc and the ring itself is lost in the sun's own; the robot's head, which isn't a ring, whole
 //   inside the disc. The face is laid on the sun as it looks on paper: all its outline encloses white, its lines
 //   black, with a gap of GAP pixels of white round it, except where it meets its ring, so what lies outside (a halo,
 //   plumes, a tongue, a thermometer, an antenna) is white with a black outline on the sun, joined to the face.
-// Then the whole glyph is traced (build/trace.mjs). Writes styles/fonts/CLAUDE.otf and .woff2; with `preview`,
+// Then the whole glyph is traced (build/trace.mjs). Writes dist/CLAUDE.otf and .woff2; with `preview`,
 // prints a sheet of every glyph as SVG instead.
 import { chromium } from 'playwright';
 import { promises as fs } from 'node:fs';
@@ -26,7 +26,7 @@ const GAP = 4;   // pixels of the sun's 720 between it and what's laid on it
 // one reaching out level in front of its brim (cut: where Symbola's face starts under the brim, in its units);
 // rolling on the floor just its face (no shoes, no hand); the scream's hands and the plumes sealed to fill white.
 const TWEAKS = { 0x1F607: { holes: false }, 0x1F920: { hat: { cut: 858, scale: 1.25 } }, 0x1F923: { faceOnly: true }, 0x1F631: { wall: true }, 0x1F624: { close: 5 } };
-const SUN = JSON.parse(await fs.readFile(path.join(ROOT, 'build', 'claude', 'sun.json'), 'utf8'));
+const SUN = JSON.parse(await fs.readFile(path.join(ROOT, 'src', 'sun.json'), 'utf8'));
 const faces = JSON.parse(spawnSync('python3', [PY, 'faces'], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout);
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const page = await browser.newPage();
