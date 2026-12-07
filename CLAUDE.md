@@ -7,5 +7,5 @@
   rebuilds both on `main` and commits them; when the font changed, it also tags and releases a new version (a patch
   bump, or the version in package.json if that is higher). A pull request gets the built font, the pictures and
   preview.svg as a workflow artifact instead. A PR need not commit dist/ or docs/.
-- pelmeniboiler.github.io depends on a pinned release of this repo. A release here tells the site, which opens a
-  pull request bumping it; nothing reaches the site until that is merged.
+- pelmeniboiler.github.io takes this repo's latest release whenever it builds (dist/ at the tag, through jsDelivr),
+  and rebuilds daily: a release here is on the site within a day. main is prod: don't merge what isn't ready.

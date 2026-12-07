@@ -79,15 +79,3 @@ jobs:
           git push origin HEAD:main "v$v"
           gh release create "v$v" dist/* --title "CLAUDE $v" --notes "Built from ${GITHUB_SHA::7}. $(git log -1 --format=%s "$GITHUB_SHA")"
           echo "TAG=v$v" >> "$GITHUB_ENV"
-
-      # Needs a token that may dispatch to the site (a fine-grained token with Contents: write on
-      # pelmeniboiler.github.io, saved here as the secret SITE_DISPATCH_TOKEN). Without it, the site's own
-      # daily check still finds the release.
-      - name: Tell the site
-        if: env.TAG != '' && env.SITE_DISPATCH_TOKEN != ''
-        env:
-          SITE_DISPATCH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
-          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
-        run: |
-          gh api repos/pelmeniboiler/pelmeniboiler.github.io/dispatches \
-            -f event_type=claude-emoji-release -f "client_payload[tag]=$TAG"
