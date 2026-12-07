@@ -2,8 +2,9 @@ name: Build and release
 
 # A pull request: build the font and attach it, with preview.svg, to the run (no Chromium or fontTools needed on
 # the contributor's side).
-# A push to main: rebuild dist/, and if it changed, commit it, tag a new version and publish a release with the
-# font, then tell pelmeniboiler.github.io so it can open a pull request bumping its copy.
+# A push to main: rebuild dist/ and the README's pictures (docs/). If the font changed, commit it, tag a new version
+# and publish a release with the font, then tell pelmeniboiler.github.io so it can open a pull request bumping its
+# copy; if only the pictures did, just commit them.
 
 on:
   pull_request:
@@ -42,6 +43,7 @@ jobs:
           name: CLAUDE
           path: |
             dist/
+            docs/
             preview.svg
 
       - name: Commit, tag and release
@@ -49,11 +51,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$(git status --porcelain dist)" ] && git describe --exact-match --tags HEAD >/dev/null 2>&1; then
-            echo "dist/ unchanged and already released."; exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # A release when the font changed: rebuilt here, or changed by this push (dist/ or package.json's version),
+          # and not yet released. The README's pictures alone are just committed.
+          release=
+          if [ -n "$(git status --porcelain dist)" ]; then release=1
+          elif [ "${{ github.event_name }}" = push ] && [ -n "$(git diff --name-only ${{ github.event.before }} HEAD -- dist package.json 2>/dev/null)" ] \
+               && ! git describe --exact-match --tags HEAD >/dev/null 2>&1; then release=1
           fi
-          if [ -z "$(git status --porcelain dist)" ] && [ "${{ github.event_name }}" = push ] && [ -z "$(git diff --name-only HEAD~1 HEAD -- dist package.json)" ]; then
-            echo "Nothing in dist/ changed."; exit 0
+          if [ -z "$release" ]; then
+            if [ -n "$(git status --porcelain docs)" ]; then
+              git add docs && git commit -m "README pictures rebuilt from ${GITHUB_SHA::7}" && git push origin HEAD:main
+            fi
+            echo "The font is unchanged: no release."; exit 0
           fi
           # The version: package.json's, unless that is already tagged; then the next patch.
           v=$(node -p "require('./package.json').version")
@@ -62,9 +73,7 @@ jobs:
             v=$(node -e "const [a,b,c]=process.argv[1].split('.').map(Number); console.log([a,b,c+1].join('.'))" "$last")
           fi
           npm version "$v" --no-git-tag-version --allow-same-version >/dev/null
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add dist package.json package-lock.json
+          git add dist docs package.json package-lock.json
           git commit -m "CLAUDE $v: dist/ rebuilt from ${GITHUB_SHA::7}" || true
           git tag "v$v"
           git push origin HEAD:main "v$v"

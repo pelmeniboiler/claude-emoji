@@ -9,7 +9,8 @@
 //   inside the disc. The face is laid on the sun as it looks on paper: all its outline encloses white, its lines
 //   black, with a gap of GAP pixels of white round it, except where it meets its ring, so what lies outside (a halo,
 //   plumes, a tongue, a thermometer, an antenna) is white with a black outline on the sun, joined to the face.
-// Then the whole glyph is traced (build/trace.mjs). Writes dist/CLAUDE.otf and .woff2; with `preview`,
+// Then the whole glyph is traced (build/trace.mjs). Writes dist/CLAUDE.otf and .woff2 and the README's pictures
+// (docs/hero.png, docs/faces.png); with `preview`,
 // prints a sheet of every glyph as SVG instead.
 import { chromium } from 'playwright';
 import { promises as fs } from 'node:fs';
@@ -205,4 +206,17 @@ const tmp = path.join(os.tmpdir(), 'claudefont-traced.json');
 await fs.writeFile(tmp, JSON.stringify(out));
 const mode = process.argv[2] === 'preview' ? 'preview' : 'build';
 const r = spawnSync('python3', [PY, mode, tmp], { stdio: 'inherit' });
-process.exit(r.status ?? 1);
+if (r.status !== 0 || mode !== 'build') process.exit(r.status ?? 1);
+// The README's pictures: the sheets claudefont.py drew, black on white, as PNG (an SVG of every face is over a megabyte).
+const shot = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const p2 = await shot.newPage();
+for (const name of ['hero', 'faces']) {
+    const svg = await fs.readFile(path.join(os.tmpdir(), `claude-${name}.svg`), 'utf8');
+    const [, w, h] = svg.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number);
+    const W = 1600, H = Math.round(W * h / w);
+    await p2.setViewportSize({ width: W, height: H });
+    await p2.setContent(`<!doctype html><html><body style="margin:0">${svg.replace('<svg ', `<svg width="${W}" height="${H}" `)}</body></html>`);
+    await fs.writeFile(path.join(ROOT, 'docs', `${name}.png`), await p2.screenshot({ clip: { x: 0, y: 0, width: W, height: H } }));
+}
+await shot.close();
+console.log('docs/hero.png, docs/faces.png');

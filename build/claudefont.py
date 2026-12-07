@@ -120,14 +120,21 @@ GLYPHS['claude'] = (WIDTH, lambda p: draw_loops(p, SUN['body']))
 GLYPHS['claude.smile'] = (WIDTH, lambda p: (draw_loops(p, SUN['body']), draw_loops(p, SUN['face'])))
 for cp in FACES: GLYPHS[f'claude.u{cp:04X}'] = (WIDTH, lambda p, cp=cp: draw_face(p, cp))
 
-def preview():
-    names = ['claude', 'claude.smile', *[f'claude.u{cp:04X}' for cp in FACES]]
-    cols, cw = 12, 1100
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {cols * cw} {((len(names) + cols - 1) // cols) * cw}">']
+def sheet(names, cols):
+    """The glyphs, black on white, cols to a row, as one SVG: the README's pictures and `npm run preview`."""
+    cw = 1100; rows = (len(names) + cols - 1) // cols
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {cols * cw} {rows * cw}">',
+           f'<rect width="{cols * cw}" height="{rows * cw}" fill="#fff"/>']
     for i, n in enumerate(names):
         sp = SVGPathPen(None); GLYPHS[n][1](TransformPen(sp, (1, 0, 0, -1, (i % cols) * cw + 30, (i // cols) * cw + 900)))
         out.append(f'<path d="{sp.getCommands()}"/>')
-    print(''.join(out) + '</svg>')
+    return ''.join(out) + '</svg>\n'
+ALL = ['claude', 'claude.smile', *[f'claude.u{cp:04X}' for cp in FACES]]
+# The README's first picture: no face, her ^ω^, then 😂 😍 🤓 🤠 😭 🤔.
+HERO = ['claude', 'claude.smile', *[f'claude.u{cp:04X}' for cp in (0x1F602, 0x1F60D, 0x1F913, 0x1F920, 0x1F62D, 0x1F914) if cp in FACES]]
+
+def preview():
+    print(sheet(ALL, 12), end='')
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else ''
 if MODE == 'faces':   # for build/claudefont.mjs: each face's outline (font units, y up) and its circle
@@ -169,6 +176,10 @@ fb.font.save(out)
 w = TTFont(out); w.flavor = 'woff2'; w.save(out.with_suffix('.woff2'))
 # The faces it has, for the emoji viewer.
 out.with_suffix('.json').write_text(json.dumps({'faces': FACES}) + '\n')
+# The README's pictures, as SVG for build/claudefont.mjs to turn into PNG (docs/hero.png, docs/faces.png).
+(ROOT / 'docs').mkdir(exist_ok=True)
+Path(sys.argv[2]).with_name('claude-hero.svg').write_text(sheet(HERO, len(HERO)))
+Path(sys.argv[2]).with_name('claude-faces.svg').write_text(sheet(ALL, 12))
 # Its licence goes with it.
 (ROOT / 'dist' / 'CLAUDE-LICENSE.txt').write_text((ROOT / 'LICENSE').read_text())
 print(f"{len(FACES)} faces → {out.name} ({out.stat().st_size // 1024} KB), CLAUDE.woff2 ({out.with_suffix('.woff2').stat().st_size // 1024} KB)")

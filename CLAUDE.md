@@ -6,7 +6,7 @@ built until December 2026, and they apply to every change.
 ## What it is
 
 CLAUDE (Cute Little Avatars, Unicode, Dichromatic Emoticons): Theia Vogel's Claude sun (src/sun.png, CC0,
-credited as she asks) wearing Symbola's faces (src/Symbola.ttf, Symbola 9.00 by George Douros, "free for any use"),
+credited) wearing Symbola's faces (src/Symbola.ttf, Symbola 9.00 by George Douros, "free for any use"),
 a font (build/claudefont.mjs → dist/CLAUDE.*; its licence, LICENSE, kept by hand and copied to
 dist/CLAUDE-LICENSE.txt by the build). 🌞 ZWJ a face is the sun with that face, 🌞 ZWJ ☺ her own ^ω^, 🌞 ZWJ ☀ no face
 (✻ as the base works too where a program joins it; browsers split ✻ from an emoji face).
@@ -38,8 +38,9 @@ letter. Emoji are monochrome.
 - `npm ci`, `pip install fonttools brotli`, then `CHROMIUM_PATH=/opt/pw-browsers/chromium npm run build` (or leave
   CHROMIUM_PATH out where Playwright's own Chromium is installed). `npm run preview` writes preview.svg, every glyph.
 - The build is reproducible: the same sources and the same Chromium make the same bytes.
-- dist/ is what the site and everyone else use. CI rebuilds it on `main` and commits it, then tags and releases a new
-  version (a patch bump, or the version in package.json if that is higher); a pull request gets the built font and
-  preview.svg as a workflow artifact instead. A PR need not commit dist/.
+- dist/ is what the site and everyone else use; docs/ holds the README's pictures, made by the same build. CI
+  rebuilds both on `main` and commits them; when the font changed, it also tags and releases a new version (a patch
+  bump, or the version in package.json if that is higher). A pull request gets the built font, the pictures and
+  preview.svg as a workflow artifact instead. A PR need not commit dist/ or docs/.
 - pelmeniboiler.github.io depends on a pinned release of this repo. A release here tells the site, which opens a
   pull request bumping it; nothing reaches the site until that is merged.
