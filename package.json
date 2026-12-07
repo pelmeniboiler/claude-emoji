@@ -1,6 +1,6 @@
 {
   "name": "claude-emoji",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "CLAUDE (Cute Little Avatars, Unicode, Dichromatic Emoticons): the Claude sun wearing any face, a monochrome emoji font.",
   "license": "CC0-1.0",
   "type": "module",
