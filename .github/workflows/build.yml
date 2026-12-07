@@ -3,8 +3,8 @@ name: Build and release
 # A pull request: build the font and attach it, with preview.svg, to the run (no Chromium or fontTools needed on
 # the contributor's side).
 # A push to main: rebuild dist/ and the README's pictures (docs/). If the font changed, commit it, tag a new version
-# and publish a release with the font, then tell pelmeniboiler.github.io so it can open a pull request bumping its
-# copy; if only the pictures did, just commit them.
+# and publish a release with the font (pelmeniboiler.github.io takes the latest at its next build); if only the
+# pictures did, just commit them.
 
 on:
   pull_request:
