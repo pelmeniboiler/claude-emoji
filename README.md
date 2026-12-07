@@ -35,7 +35,8 @@ npm ci && pip install fonttools brotli && npm run build
 ```
 
 `build/claudefont.mjs` sets each face on the sun in Chromium and traces it; its `TWEAKS` are the face-by-face fixes.
-`build/claudefont.py` makes the font with fontTools. CLAUDE.md has the design rules.
+`build/claudefont.py` makes the font with [fontTools](https://github.com/fonttools/fonttools), a Python library for
+building fonts. CLAUDE.md has the design rules.
 
 ## Credits
 
