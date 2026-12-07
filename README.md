@@ -1,6 +1,6 @@
 # CLAUDE
 
-**Cute Little Avatars, Unicode, Dichromatic Emoticons**: the Claude sun wearing any face, in one colour.
+**Cute Little Avatars, Unicode, Dichromatic Emoticons**: the Claude sun wearing any face, in one color.
 [Read more here.](https://pelmeniboiler.github.io/blog/claude-emojis.html)
 
 ![The Claude sun with no face, with its own ^ω^, and wearing 😂 😍 🤓 🤠 😭 🤔](docs/hero.png)
