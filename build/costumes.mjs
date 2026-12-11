@@ -1,0 +1,295 @@
+// build/costumes.mjs — Claudes dressed up, and cat Claudes (build/claudefont.mjs lays them on the sun).
+//
+// A costume is a face Symbola already gives the sun (or her ^ω^, or none) with things laid on it, drawn here in the
+// sun's own pixels (src/sun.json, 720 high, y down) or taken from Symbola. Each layer is laid as the faces are: all
+// its outline encloses is white, its lines black, with GAP pixels of white round it where it lies on the sun; a layer
+// `under` goes behind the sun instead, cut back GAP pixels from it.
+//   🌞 ZWJ 🔬 science (a lab coat round its arms, a test tube in one hand, goggles up on its forehead)
+//   🌞 ZWJ 👻 a ghost (a sheet over it, Symbola's 👻's face on the sheet)    🌞 ZWJ 💢 grumpy
+//   🌞 ZWJ 📦 out of a present (🎁 too)    🌞 ZWJ 🔫 a water pistol aimed at you, stern
+//   🌞 ZWJ 🕎 a chacham: glasses, payos, a kippah, a tallit and its tzitzit    🌞 ZWJ 🕷 a spider, eight eyes (🕸 too)
+// And cats: any Claude, then ZWJ 🐈, gets Symbola's cat ears (😺's) and a tail out from behind its arms, white with
+// a black band by its tip (the ghost just the tail: its ears would be under the sheet). 🌞 ZWJ 🐈 alone is her ^ω^ as a cat; Symbola's cat faces (😸 … 🙀) come with the tail.
+
+// Symbola's glyphs drawn here, whole or some of their outlines (build/claudefont.py's `parts`).
+export const PARTS = [0x1F47B, 0x1F4A2, 0x1F4E6, 0x1F54E, 0x1F577];
+export const CAT = 0x1F408;
+
+const r = (v) => Math.round(v * 10) / 10;
+const P = (pts) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${r(x)} ${r(y)}`).join('') + 'Z';
+const circle = (x, y, rad) => `M${r(x - rad)} ${r(y)}a${r(rad)} ${r(rad)} 0 1 0 ${r(2 * rad)} 0a${r(rad)} ${r(rad)} 0 1 0 ${r(-2 * rad)} 0Z`;
+const ellipse = (x, y, rx, ry) => `M${r(x - rx)} ${r(y)}a${r(rx)} ${r(ry)} 0 1 0 ${r(2 * rx)} 0a${r(rx)} ${r(ry)} 0 1 0 ${r(-2 * rx)} 0Z`;
+export const LINE = 9;   // the drawn lines' weight, about Symbola's ring's on the sun
+const white = (d, extra = {}) => ({ d, fill: '#fff', stroke: '#000', width: LINE, ...extra });
+const black = (d, extra = {}) => ({ d, fill: '#000', ...extra });
+const line = (d, width = LINE, extra = {}) => ({ d, stroke: '#000', width, ...extra });
+
+// The sun's geometry: its disc, and each arm's tip (farthest out) and its angle.
+export function geometry(SUN) {
+    const [x0, y0, x1, y1] = SUN.disc, DX = (x0 + x1) / 2, DY = (y0 + y1) / 2, DR = (x1 - x0) / 2;
+    const far = new Array(360).fill(0), at = new Array(360).fill(null);
+    for (const l of SUN.body) for (let i = 0; i < l.length; i += 2) {
+        const x = l[i], y = l[i + 1], a = Math.floor((Math.atan2(y - DY, x - DX) * 180 / Math.PI + 360) % 360), d = Math.hypot(x - DX, y - DY);
+        if (d > far[a]) { far[a] = d; at[a] = [x, y]; }
+    }
+    const tips = [];
+    for (let a = 0; a < 360; a++) {
+        let peak = far[a] > DR * 1.8; for (let d = -12; d <= 12 && peak; d++) if (d && far[(a + d + 360) % 360] > far[a]) peak = false;
+        if (peak) tips.push({ a, r: far[a], x: at[a][0], y: at[a][1] });
+    }
+    return { DX, DY, DR, tips, far };
+}
+
+// A tube along a path: an outline LINE thick round a white inside `w` across.
+const tube = (d, w, cap = 'round') => [line(d, w + 2 * LINE, { cap }), line(d, w, { cap, color: '#fff' })];
+
+// Points along cubic Béziers (a start, then [c1, c2, end] each), 40 to each.
+const bez = (start, ...segs) => {
+    const pts = [start]; let p = start;
+    for (const [c1, c2, e] of segs) {
+        for (let i = 1; i <= 40; i++) {
+            const t = i / 40, u = 1 - t;
+            pts.push([u * u * u * p[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * e[0], u * u * u * p[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * e[1]]);
+        }
+        p = e;
+    }
+    return pts;
+};
+const polyline = (pts) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${r(x)} ${r(y)}`).join('');
+const length = (pts) => pts.reduce((L, p, i) => L + (i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0);
+const cut = (pts, a, b) => {   // the stretch from a to b pixels along it
+    const out = []; let L = 0;
+    for (let i = 0; i < pts.length; i++) { if (i) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (L >= a && L <= b) out.push(pts[i]); }
+    return out;
+};
+// Points turned by deg about (0, 0), then moved to (x, y); points round an ellipse from a0 to a1 degrees.
+const place = (pts, x, y, deg = 0) => { const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180); return pts.map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]); };
+const arcPts = (cx, cy, rx, ry, a0, a1, n = 48) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+const mirror = (pts, X) => pts.map(([x, y]) => [2 * X - x, y]);
+
+export function costumes(SUN) {
+    const { DX, DY, DR, tips } = geometry(SUN);
+    const tip = (deg) => tips.reduce((b, t) => (Math.abs(((t.a - deg + 540) % 360) - 180) < Math.abs(((b.a - deg + 540) % 360) - 180) ? t : b));
+    // A sleeve along an arm: from r0 to r1 out from the disc's centre, w0 then w1 across; its cuff's seam.
+    const sleeve = (t, r0, r1, w0, w1) => {
+        const a = Math.atan2(t.y - DY, t.x - DX), ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
+        const at = (rr, w) => [[DX + ux * rr + nx * w / 2, DY + uy * rr + ny * w / 2], [DX + ux * rr - nx * w / 2, DY + uy * rr - ny * w / 2]];
+        const [a0, b0] = at(r0, w0), [a1, b1] = at(r1, w1);
+        return { d: P([a0, a1, b1, b0]), cuff: polyline(at(r1 - 22, w1 + 2)) };
+    };
+    const out = [];
+
+    // 🔬 science: a lab coat round its arms (open at the front, its face showing), a pocket of pens, goggles up on its
+    // forehead, a test tube held up in one hand. (🧪 and 🥼 too, where Symbola has them.)
+    {
+        const R = DR + 8, hem = DY + 195;
+        const at = (deg) => [DX + R * Math.cos(deg * Math.PI / 180), DY + R * Math.sin(deg * Math.PI / 180)];
+        // a panel: from the shoulder down to the hem, in to the middle, up to the face and round it to the collar
+        const panel = [[DX - DR - 22, DY - 70], [DX - DR - 74, hem], [DX - 16, hem], ...arcPts(DX, DY, R, R, 98, 212)];
+        const lapel = [at(212), [DX - DR + 4, DY + 36], at(150)];
+        const L = sleeve(tip(180), DR + 20, DR + 175, 104, 96), Rt = sleeve(tip(-14), DR + 20, DR + 178, 104, 96);
+        const pocket = [[DX + 50, DY + 112], [DX + 104, DY + 112], [DX + 104, DY + 162], [DX + 50, DY + 162]];
+        // the test tube: open at the top with a lip, round at the foot, half full, two bubbles
+        const tw = 34, tl = 150, T = tip(-14), tx = T.x - 24, ty = T.y - 118, rot = 8;
+        const tube = [[-tw / 2, 0], ...arcPts(0, tl - tw / 2, tw / 2, tw / 2, 180, 0).reverse().reverse(), [tw / 2, 0]];
+        const tubeD = polyline(place([[-tw / 2, 0], [-tw / 2, tl - tw / 2], ...arcPts(0, tl - tw / 2, tw / 2, tw / 2, 180, 0).slice(1), [tw / 2, 0]], tx, ty, rot));
+        const inner = tw / 2 - 6, liquid = [[-inner, 76], [-inner, tl - tw / 2], ...arcPts(0, tl - tw / 2, inner, inner, 180, 0).slice(1), [inner, 76]];
+        const pt = (u, v) => place([[u, v]], tx, ty, rot)[0];
+        out.push({ name: 'science', cp: 0x1F52C, also: [0x1F9EA, 0x1F97C], face: 0x1F642, layers: [
+            { ops: [white(L.d), white(Rt.d), line(L.cuff, 6), line(Rt.cuff, 6), white(P(panel)), white(P(mirror(panel, DX))),
+                line(polyline(lapel), 6), line(polyline(mirror(lapel, DX)), 6), white(P(pocket)),
+                line(`M${r(DX + 64)} ${r(DY + 116)}L${r(DX + 64)} ${r(DY + 90)}`, 9), line(`M${r(DX + 86)} ${r(DY + 116)}L${r(DX + 88)} ${r(DY + 94)}`, 9)] },
+            // goggles: a strap round its head, two lenses on its forehead
+            { ops: [line(polyline(arcPts(DX, DY, DR + 2, DR + 2, 194, 346)), 30, { cap: 'butt' }), line(polyline(arcPts(DX, DY, DR + 2, DR + 2, 194, 346)), 12, { cap: 'butt', color: '#fff' })] },
+            { ops: [white(circle(DX - 34, DY - DR + 16, 30)), white(circle(DX + 34, DY - DR + 16, 30)), line(`M${r(DX - 6)} ${r(DY - DR + 16)}L${r(DX + 6)} ${r(DY - DR + 16)}`, 12),
+                line(polyline(arcPts(DX - 34, DY - DR + 16, 17, 17, 200, 270)), 5), line(polyline(arcPts(DX + 34, DY - DR + 16, 17, 17, 200, 270)), 5)] },
+            { ops: [white(tubeD + 'Z'), white(P(place([[-tw / 2 - 8, -7], [tw / 2 + 8, -7], [tw / 2 + 8, 5], [-tw / 2 - 8, 5]], tx, ty, rot))),
+                black(P(place(liquid, tx, ty, rot))), { d: circle(...pt(4, 100), 5), fill: '#fff' }, { d: circle(...pt(-5, 120), 4), fill: '#fff' }] },
+            // its hand round the tube
+            { ops: [black(P(place([[-tw / 2 - 10, 50], [tw / 2 + 10, 50], [tw / 2 + 10, 74], [-tw / 2 - 10, 74]], tx, ty, rot)))] },
+        ] });
+    }
+
+    // 👻 a ghost: a sheet over all of it, lying on its upper arms and hanging in folds between them, down to a wavy
+    // hem that its lower arms reach out below; 👻's eyes and mouth on it.
+    {
+        const up = tips.filter((t) => t.y < DY + DR * 0.4).sort((a, b) => a.x - b.x);
+        const hem = DY + DR * 1.7, pad = 12, pts = [], folds = [];
+        pts.push([up[0].x - pad, hem]);
+        for (let i = 0; i < up.length; i++) {
+            const t = up[i], ang = Math.atan2(t.y - DY, t.x - DX), o = [t.x + pad * Math.cos(ang), t.y + pad * Math.sin(ang)];
+            pts.push(o);
+            const n = up[i + 1]; if (!n) break;
+            const ang2 = Math.atan2(n.y - DY, n.x - DX), o2 = [n.x + pad * Math.cos(ang2), n.y + pad * Math.sin(ang2)];
+            const mx = (o[0] + o2[0]) / 2, my = (o[1] + o2[1]) / 2, sag = Math.hypot(o2[0] - o[0], o2[1] - o[1]) * 0.5;
+            const dx = DX - mx, dy = DY - my, dl = Math.hypot(dx, dy), m = [mx + dx / dl * sag, my + dy / dl * sag];
+            pts.push(m);
+            folds.push(polyline([[m[0] + dx / dl * 8, m[1] + dy / dl * 8], [m[0] + dx / dl * 44, m[1] + dy / dl * 44]]));
+        }
+        pts.push([up[up.length - 1].x + pad, hem]);
+        for (const p of pts) p[0] = Math.min(Math.max(p[0], 10), SUN.w - 10), p[1] = Math.max(p[1], 10);
+        // smooth through them (each point a curve's control, the midpoints its ends), then the hem in scallops
+        let d = `M${r(pts[0][0])} ${r(pts[0][1])}L${r(pts[0][0])} ${r((pts[0][1] + pts[1][1]) / 2)}`;
+        for (let i = 1; i < pts.length - 1; i++) d += `Q${r(pts[i][0])} ${r(pts[i][1])} ${r((pts[i][0] + pts[i + 1][0]) / 2)} ${r((pts[i][1] + pts[i + 1][1]) / 2)}`;
+        d += `L${r(pts[pts.length - 1][0])} ${r(pts[pts.length - 1][1])}`;
+        const x0 = pts[pts.length - 1][0], x1 = pts[0][0], n = 5, w = (x0 - x1) / n;
+        for (let i = 0; i < n; i++) d += `Q${r(x0 - w * (i + 0.5))} ${r(hem + (i % 2 ? -30 : 30))} ${r(x0 - w * (i + 1))} ${r(hem)}`;
+        out.push({ name: 'ghost', cp: 0x1F47B, face: null, ears: false, layers: [
+            { hide: hem, ops: [white(d + 'Z'), ...folds.map((f) => line(f, 6))] },   // (nothing of it shows above the hem but the sheet)
+            { ops: [{ sym: 0x1F47B, only: [2, 3, 4], x: DX, y: DY + 4, size: 150, fill: '#000' }] },
+        ] });
+    }
+
+    // 💢 grumpy: 😠's face, Symbola's 💢 by its head.
+    out.push({ name: 'grumpy', cp: 0x1F4A2, face: 0x1F620, layers: [
+        { ops: [{ sym: 0x1F4A2, x: 512, y: 236, size: 96, fill: '#000' }] },
+    ] });
+
+    // 📦 out of a present: its lower half still in the box, the lid thrown off, 😄. (🎁 too.)
+    {
+        const x0 = 158, x1 = 500, y0 = 452, y1 = 712, dx = 70, dy = 46, bx = (x0 + x1) / 2, by = (y0 + y1) / 2 + 10, rb = 18;
+        const lx = 642, ly = 118, lr = 28, lid = [[-62, -16], [62, -16], [62, 16], [-62, 16]];
+        const loop = (m) => polyline(place(bez([0, -16], [[m * 50, -72], [m * 62, -12], [0, -16]]), lx, ly, lr)) + 'Z';
+        out.push({ name: 'present', cp: 0x1F4E6, also: [0x1F381], face: 0x1F604, layers: [
+            { under: true, ops: [white(P([[x0, y0], [x0 + dx, y0 - dy], [x1 + dx, y0 - dy], [x1, y0]]))] },   // its open top, behind
+            { ops: [white(P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])), white(P([[x1, y0], [x1 + dx, y0 - dy], [x1 + dx, y1 - dy], [x1, y1]])),
+                black(P([[bx - rb, y0], [bx + rb, y0], [bx + rb, y1], [bx - rb, y1]])), black(P([[x0, by - rb], [x1, by - rb], [x1, by + rb], [x0, by + rb]])),
+                black(P([[x1, by - rb], [x1 + dx, by - rb - dy], [x1 + dx, by + rb - dy], [x1, by + rb]]))] },
+            { ops: [white(loop(-1)), white(loop(1)), white(P(place(lid, lx, ly, lr))), black(P(place([[-14, -16], [14, -16], [14, 16], [-14, 16]], lx, ly, lr)))] },
+        ] });
+    }
+
+    // 🔫 a water pistol aimed at you, stern: 😐 with its brows down; a toy pistol in its hand (a round tank on top, a
+    // long nozzle), turned so its nozzle points out at you.
+    {
+        const brow = [[DX - 60, DY - 54], [DX - 18, DY - 36]];
+        const T = tip(10), gx = T.x - 30, gy = T.y - 40, rot = -18;   // where its grip meets its body
+        const g = (pts) => P(place(pts, gx, gy, rot)), gp = (u, v) => place([[u, v]], gx, gy, rot)[0];
+        out.push({ name: 'watergun', cp: 0x1F52B, face: 0x1F610, layers: [
+            { ops: [line(polyline(brow), 11), line(polyline(mirror(brow, DX)), 11)] },
+            { ops: [
+                white(g([[-14, 0], [18, 0], [34, 66], [4, 72]])),   // the grip
+                white(g([[-58, 8], [-30, 8], [-30, 34], [-50, 34]])),   // the trigger's guard
+                white(circle(...gp(-60, -44), 26)), white(g([[-72, -22], [-48, -22], [-48, -14], [-72, -14]])),   // the tank, its neck
+                white(`M${polyline(place([[-120, -22], [6, -22]], gx, gy, rot)).slice(1)}A${16} ${16} 0 0 1 ${polyline(place([[6, 10]], gx, gy, rot)).slice(1)}L${polyline(place([[-120, 10]], gx, gy, rot)).slice(1)}Z`),   // the body
+                white(g([[-120, -16], [-168, -12], [-168, 4], [-120, 4]])),   // the nozzle
+                white(ellipse(...gp(-170, -4), 9, 13)), black(ellipse(...gp(-171, -4), 4, 6)),   // its end, at you
+            ] },
+        ] });
+    }
+
+    // 🕎 a chacham: glasses, payos, a kippah, a tallit with its stripes, and tzitzit at its corners.
+    {
+        const R = DR + 6, top = DY + 18, hem = DY + 205, sx = DR + 48, hx = DR + 70;
+        const tallit = P([[DX - sx, top], [DX - hx, hem], [DX + hx, hem], [DX + sx, top], ...arcPts(DX, DY, R, R, 8, 172)]);
+        const edge = (y) => hx - (hem - y) * (hx - sx) / (hem - top);
+        const stripe = (y, h) => black(P([[DX - edge(y), y], [DX + edge(y), y], [DX + edge(y + h), y + h], [DX - edge(y + h), y + h]]));
+        const tz = (x) => [0, 1, 2, 3].map((i) => line(`M${r(x - 9 + i * 6)} ${r(hem)}L${r(x - 12 + i * 8)} ${r(hem + 52)}`, 4));
+        const payah = []; for (let t = 0; t <= 1.0001; t += 0.005) payah.push([DX - DR - 4 + 9 * Math.sin(t * Math.PI * 12), DY - 10 + t * 130 + 6 * Math.cos(t * Math.PI * 12)]);
+        const kippah = arcPts(DX, DY - DR + 10, 50, 26, 180, 360);
+        out.push({ name: 'chacham', cp: 0x1F54E, face: 0x1F642, layers: [
+            { ops: [white(tallit), stripe(hem - 62, 12), stripe(hem - 40, 12)] },
+            { ops: [...tz(DX - hx + 14), ...tz(DX + hx - 14)] },
+            { ops: [line(polyline(payah), 6), line(polyline(mirror(payah, DX)), 6)] },
+            { ops: [white(P(kippah)), line(polyline(arcPts(DX, DY - DR + 10, 38, 14, 196, 344)), 5)] },
+            { open: true, ops: [line(circle(DX - 38, DY - 37, 24), 7), line(circle(DX + 38, DY - 37, 24), 7), line(`M${r(DX - 14)} ${r(DY - 40)}Q${r(DX)} ${r(DY - 50)} ${r(DX + 14)} ${r(DY - 40)}`, 6)] },
+        ] });
+    }
+
+    // 🕷 a spider: eight eyes, and fangs. (🕸 too.)
+    {
+        const eyes = [[-25, -12, 21], [25, -12, 21], [-64, -30, 13], [64, -30, 13], [-46, -62, 9], [-16, -72, 9], [16, -72, 9], [46, -62, 9]];
+        const fang = [[DX - 24, DY + 30], [DX - 6, DY + 30], [DX - 12, DY + 62]];
+        out.push({ name: 'spider', cp: 0x1F577, also: [0x1F578], face: null, layers: [
+            { ops: [...eyes.map(([x, y, rr]) => black(circle(DX + x, DY + y, rr))), black(P(fang)), black(P(mirror(fang, DX))),
+                line(`M${r(DX - 30)} ${r(DY + 30)}Q${r(DX)} ${r(DY + 42)} ${r(DX + 30)} ${r(DY + 30)}`, 7)] },
+        ] });
+    }
+    return out;
+}
+
+// The cat: a tail behind, out between its lower left arms and curled up at its side, white with a black band by its tip. (Its ears
+// are 😺's, as build/claudefont.mjs set them on the sun, made bigger: EAR_SCALE, in LIB.ears.)
+export function catTail() {
+    const pts = bez([262, 520], [[190, 640], [56, 690], [40, 560]]);
+    const L = length(pts), w = 32;
+    return { under: true, ops: [
+        line(polyline(pts), w + 2 * LINE, { cap: 'round' }),
+        line(polyline(cut(pts, 0, L - 50)), w, { cap: 'butt', color: '#fff' }),
+        line(polyline(cut(pts, L - 30 + w / 2, L)), w, { cap: 'round', color: '#fff' }),
+    ] };
+}
+export const EAR_SCALE = 1.15;
+
+// In the page: rasterising those layers and laying them on a glyph (a mask of its ink, 1 black, the sun's pixels).
+export function pageLib({ SUN, GAP, PARTS, EAR_SCALE }) {
+    const W = SUN.w, H = SUN.h, [x0, y0, x1, y1] = SUN.disc, DX = (x0 + x1) / 2, DY = (y0 + y1) / 2, DR = (x1 - x0) / 2;
+    const R = new Float32Array(W * H); for (let i = 0; i < W * H; i++) R[i] = Math.hypot(i % W + 0.5 - DX, Math.floor(i / W) + 0.5 - DY);
+    // Symbola's glyph (or some of its outlines), its box's middle at (x, y), size pixels across its longer side.
+    const symPath = (op) => {
+        const p = PARTS[op.sym], idx = op.only || p.c.map((_, i) => i);
+        const a = Math.min(...idx.map((i) => p.boxes[i][0])), b = Math.min(...idx.map((i) => p.boxes[i][1]));
+        const c = Math.max(...idx.map((i) => p.boxes[i][2])), d = Math.max(...idx.map((i) => p.boxes[i][3]));
+        const k = op.size / Math.max(c - a, d - b), m = new DOMMatrix().translate(op.x, op.y).rotate(op.rot || 0).scale(k, -k).translate(-(a + c) / 2, -(b + d) / 2);
+        const path = new Path2D(); for (const i of idx) path.addPath(new Path2D(p.c[i]), m);
+        return path;
+    };
+    const raster = (ops) => {
+        const c = new OffscreenCanvas(W, H), g = c.getContext('2d');
+        for (const op of ops) {
+            const path = op.sym ? symPath(op) : new Path2D(op.d);
+            if (op.fill) { g.fillStyle = op.fill; g.fill(path, op.rule || 'nonzero'); }
+            if (op.stroke) { g.strokeStyle = op.color || op.stroke; g.lineWidth = op.width; g.lineCap = op.cap || 'round'; g.lineJoin = op.join || 'round'; g.stroke(path); }
+        }
+        const d = g.getImageData(0, 0, W, H).data, paint = new Uint8Array(W * H), ink = new Uint8Array(W * H);
+        for (let i = 0; i < W * H; i++) { paint[i] = d[i * 4 + 3] > 127 ? 1 : 0; ink[i] = paint[i] && d[i * 4] < 128 ? 1 : 0; }
+        return { paint, ink };
+    };
+    const enclosed = (m) => {   // m and everything it encloses
+        const reach = new Uint8Array(W * H), st = [];
+        const seed = (i) => { if (!m[i] && !reach[i]) { reach[i] = 1; st.push(i); } };
+        for (let x = 0; x < W; x++) { seed(x); seed((H - 1) * W + x); }
+        for (let y = 0; y < H; y++) { seed(y * W); seed(y * W + W - 1); }
+        while (st.length) { const i = st.pop(), x = i % W; if (x > 0) seed(i - 1); if (x < W - 1) seed(i + 1); if (i >= W) seed(i - W); if (i < W * H - W) seed(i + W); }
+        const o = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) o[i] = reach[i] ? 0 : 1; return o;
+    };
+    const grow = (m, rad) => {   // dilated by a disc of radius rad
+        const o = new Uint8Array(W * H), off = [];
+        for (let v = -rad; v <= rad; v++) for (let u = -rad; u <= rad; u++) if (u * u + v * v <= rad * rad) off.push([u, v]);
+        for (let i = 0; i < W * H; i++) if (m[i]) { const x = i % W, y = (i - x) / W; for (const [u, v] of off) { const X = x + u, Y = y + v; if (X >= 0 && Y >= 0 && X < W && Y < H) o[Y * W + X] = 1; } }
+        return o;
+    };
+    // On top: white where it's drawn (and, unless `open`, all its outline encloses) and GAP round that, then its ink.
+    // (With `hide`, nothing of the glyph above that row is left.) Under: its ink only where the glyph isn't, nor within
+    // GAP of it (nor in what it encloses).
+    const lay = (B, layer) => {
+        const { paint, ink } = raster(layer.ops), o = new Uint8Array(W * H);
+        if (layer.under) { const near = grow(enclosed(B), GAP); for (let i = 0; i < W * H; i++) o[i] = B[i] || (ink[i] && !near[i]) ? 1 : 0; return o; }
+        const S = grow(layer.open ? paint : enclosed(paint), GAP);
+        for (let i = 0; i < W * H; i++) o[i] = (B[i] && !S[i] && !(layer.hide && i < layer.hide * W)) || ink[i] ? 1 : 0;
+        return o;
+    };
+    // The cat's ears: 😺's (what lay outside its ring on the sun), each EAR_SCALE times as big about where it meets
+    // the ring, white inside and GAP round, on the sun's ring.
+    const ears = (B, { ink: E, ringOut }) => {
+        const sides = [0, 1].map((s) => { let n = 0, sx = 0, my = 0; for (let i = 0; i < W * H; i++) if (E[i] && (i % W < DX) === !s) { n++; sx += i % W; my = Math.max(my, Math.floor(i / W)); } return [sx / n, my]; });
+        const ink = new Uint8Array(W * H);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            const [bx, by] = sides[x < DX ? 0 : 1], u = Math.floor(bx + (x + 0.5 - bx) / EAR_SCALE), v = Math.floor(by + (y + 0.5 - by) / EAR_SCALE);
+            if (u >= 0 && v >= 0 && u < W && v < H && (u < DX) === (x < DX) && E[v * W + u]) ink[y * W + x] = 1;
+        }
+        // inside each ear: what it and the ring enclose; then white there and round the ear, but the ring stays
+        const disc = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) disc[i] = ink[i] || R[i] <= ringOut + 3 ? 1 : 0;
+        const inside = enclosed(disc); for (let i = 0; i < W * H; i++) inside[i] = inside[i] && R[i] > ringOut + 3 ? 1 : 0;
+        const S = grow(inside, GAP), o = new Uint8Array(W * H);
+        for (let i = 0; i < W * H; i++) o[i] = (B[i] && !(S[i] && R[i] > DR + 10)) || ink[i] ? 1 : 0;   // (the ring's inside edge kept)
+        return o;
+    };
+    const png = (B) => {
+        const c = new OffscreenCanvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H);
+        for (let i = 0; i < W * H; i++) { im.data[i * 4 + 3] = 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = B[i] ? 0 : 255; }
+        g.putImageData(im, 0, 0);
+        return c.convertToBlob({ type: 'image/png' }).then((b) => new Promise((res) => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); }));
+    };
+    return { raster, enclosed, grow, lay, ears, png };
+}
