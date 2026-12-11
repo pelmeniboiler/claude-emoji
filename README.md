@@ -5,7 +5,7 @@
 
 ![The Claude sun with no face, with its own ^ω^, and wearing 😂 😍 🤓 🤠 😭 🤔](docs/hero.png)
 
-Type 🌞, a zero-width joiner (U+200D), then a face. 🌞 ZWJ ☺ is the sun's own ^ω^, 🌞 ZWJ ☀ the sun with no face.
+Type 🌞, a zero-width joiner (U+200D)
 Without the font, readers see 🌞😂, which still gets the point across.
 
 ![Every face](docs/faces.png)
