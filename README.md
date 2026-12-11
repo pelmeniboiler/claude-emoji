@@ -9,7 +9,7 @@ Type 🌞, a zero-width joiner, and an emoji.
 Without the font, readers see 🌞😂, which still gets the point across.
 
 It dresses up too: 🌞 ZWJ 🔬 (science), 👻 (a ghost), 💢 (grumpy), 📦 or 🎁 (out of a present), 🔫 (a water pistol),
-🕎 (a chacham) and 🕷 or 🕸 (a spider). Add a joiner and 🐈 to any of them for a cat: 🌞 ZWJ 😭 ZWJ 🐈. 🌞 ZWJ 🐈 alone
+🕎 (a chacham), 🕷 or 🕸 (a spider) and 🧹 (a maid). Add a joiner and 🐈 to any of them for a cat: 🌞 ZWJ 😭 ZWJ 🐈. 🌞 ZWJ 🐈 alone
 is the ^ω^ cat.
 
 ![Every face](docs/faces.png)
@@ -46,4 +46,4 @@ building fonts. CLAUDE.md has the design rules.
 ## Credits
 
 CC0 ([LICENSE](LICENSE)). Made by Claude, with Wendy. The sun is by [Theia Vogel](https://vgel.me/misc/claude-stickers/)
-(CC0); the faces, the cat's ears, 👻's face and 💢 are from Symbola, by George Douros.
+(CC0); the faces, the cats' ears, 👻's face and 💢 are from Symbola, by George Douros.

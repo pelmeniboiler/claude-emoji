@@ -180,8 +180,10 @@ add_traced()
 if MODE == 'preview':
     preview(); sys.exit()
 
-TAILCPS = [CAT, *[cp for c in COSTUMES for cp in [c['cp'], *c['also']] if cp in SYM_CMAP]]
-for cp in TAILCPS: GLYPHS.setdefault(f'u{cp:04X}', (sym_width(cp), lambda p, cp=cp: draw_symbola(p, cp)))
+OWN = [c['cp'] for c in COSTUMES if f"u{c['cp']:04X}" in TRACED]   # emoji Symbola hasn't, drawn by build/costumes.mjs
+TAILCPS = [CAT, *[cp for c in COSTUMES for cp in [c['cp'], *c['also']] if cp in SYM_CMAP or cp in OWN]]
+for cp in OWN: GLYPHS[f'u{cp:04X}'] = (WIDTH, lambda p, cp=cp: draw_loops(p, TRACED[f'u{cp:04X}']['loops']))
+for cp in [cp for cp in TAILCPS if f'u{cp:04X}' not in GLYPHS]: GLYPHS[f'u{cp:04X}'] = (sym_width(cp), lambda p, cp=cp: draw_symbola(p, cp))
 order = list(GLYPHS); charstrings = {}; metrics = {}
 for name in order[len(charstrings):]:
     w, draw = GLYPHS[name]
@@ -192,7 +194,7 @@ cmap = {0x20: 'space', ZWJ: 'zwj', VS16: 'vs16', **{cp: f'u{cp:04X}' for cp in [
 BASES = [[f'u{STAR:04X}'], [f'u{STAR:04X}', 'vs16'], [f'u{SUNFACE:04X}'], [f'u{SUNFACE:04X}', 'vs16']]
 # A costume's emoji takes a face's place (🔬, 👻 …); then ZWJ 🐈 makes any of them a cat, and 🐈 alone is her ^ω^'s.
 TAILS = [(SUNCP, 'claude'), (SMILE, 'claude.smile'), *[(cp, f'claude.u{cp:04X}') for cp in FACES],
-         *[(cp, f"claude.{c['name']}") for c in COSTUMES for cp in [c['cp'], *c['also']] if cp in SYM_CMAP]]
+         *[(cp, f"claude.{c['name']}") for c in COSTUMES for cp in [c['cp'], *c['also']] if cp in SYM_CMAP or cp in OWN]]
 rules = []
 V = ['vs16 ', '']
 for base in BASES:

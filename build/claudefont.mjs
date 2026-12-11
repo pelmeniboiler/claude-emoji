@@ -18,7 +18,7 @@ import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { trace } from './trace.mjs';
-import { PARTS, costumes, catTail, pageLib, EAR_SCALE } from './costumes.mjs';
+import { PARTS, costumes, catTail, catCollar, pageLib, EAR_SCALE } from './costumes.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const PY = path.join(ROOT, 'build', 'claudefont.py');
@@ -240,14 +240,20 @@ for (const c of COSTUMES) {
         return LIB.png(B);
     }, { c });
     out[`claude.${c.name}`] = { loops: await traced(png) };
+    if (c.own) {   // its emoji, drawn here where Symbola has none
+        const own = await page.evaluate(({ ops }) => LIB.png(LIB.lay(new Uint8Array(window.M.claude.length), { ops })), { ops: c.own });
+        out[`u${c.cp.toString(16).toUpperCase()}`] = { loops: await traced(own) };
+    }
 }
-const tail = catTail(), CATS = new Set([...Object.keys(faces).filter((cp) => +cp >= 0x1F638 && +cp <= 0x1F640), ...COSTUMES.filter((c) => c.ears === false).map((c) => `claude.${c.name}`)]);   // (those with ears of their own, or none)
+const tail = catTail(), collar = catCollar(SUN), NOCOLLAR = new Set(COSTUMES.filter((c) => c.collar === false).map((c) => `claude.${c.name}`));
+const CATS = new Set([...Object.keys(faces).filter((cp) => +cp >= 0x1F638 && +cp <= 0x1F640), ...COSTUMES.filter((c) => c.ears === false).map((c) => `claude.${c.name}`)]);   // (those with ears of their own, or none)
 for (const key of process.env.NOCAT ? [] : await page.evaluate(() => Object.keys(window.M))) {
-    const png = await page.evaluate(({ key, tail, hasEars }) => {
+    const png = await page.evaluate(({ key, tail, hasEars, collar }) => {
         let B = LIB.lay(window.M[key], tail);
+        if (collar) B = LIB.lay(B, collar);
         if (!hasEars) B = LIB.ears(B, window.EARS);
         return LIB.png(B);
-    }, { key, tail, hasEars: CATS.has(key) });
+    }, { key, tail, hasEars: CATS.has(key), collar: NOCOLLAR.has(key) ? null : collar });
     out[`${key}.cat`] = { loops: await traced(png) };
 }
 out._costumes = COSTUMES.map(({ name, cp, also }) => ({ name, cp, also: also || [] }));

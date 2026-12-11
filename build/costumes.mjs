@@ -6,8 +6,9 @@
 // `under` goes behind the sun instead, cut back GAP pixels from it.
 //   🌞 ZWJ 🔬 science (a lab coat round its arms, a test tube in one hand, goggles up on its forehead)
 //   🌞 ZWJ 👻 a ghost (a sheet over it, Symbola's 👻's face on the sheet)    🌞 ZWJ 💢 grumpy
-//   🌞 ZWJ 📦 out of a present (🎁 too)    🌞 ZWJ 🔫 a water pistol aimed at you, stern
-//   🌞 ZWJ 🕎 a chacham: glasses, payos, a kippah, a tallit and its tzitzit    🌞 ZWJ 🕷 a spider, eight eyes (🕸 too)
+//   🌞 ZWJ 📦 out of a present (🎁 too)    🌞 ZWJ 🔫 a water pistol aimed at you, 😡
+//   🌞 ZWJ 🕎 a chacham: a white kippah and payos    🌞 ZWJ 🕷 a spider, eight eyes (🕸 too)
+//   🌞 ZWJ 🧹 a maid, with her broom (Symbola has no 🧹: that's the broom alone, drawn here)
 // And cats: any Claude, then ZWJ 🐈, gets Symbola's cat ears (😺's) and a tail out from behind its arms, white with
 // a black band by its tip (the ghost just the tail: its ears would be under the sheet). 🌞 ZWJ 🐈 alone is her ^ω^ as a cat; Symbola's cat faces (😸 … 🙀) come with the tail.
 
@@ -67,6 +68,15 @@ const place = (pts, x, y, deg = 0) => { const c = Math.cos(deg * Math.PI / 180),
 const arcPts = (cx, cy, rx, ry, a0, a1, n = 48) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
 const mirror = (pts, X) => pts.map(([x, y]) => [2 * X - x, y]);
 
+// A broom: a handle down to a fan of bristles, bound where they meet; its handle's foot at (x, y), turned by deg.
+function broom(x, y, deg) {
+    const g = (pts) => place(pts, x, y, deg), L = 400, bl = 92;
+    return [...tube(polyline(g([[0, -L + 120], [0, 0]])), 12),
+        white(P(g([[-26, 0], [26, 0], [56, bl], [-56, bl]]))),
+        ...[-28, -10, 10, 28].map((u) => line(polyline(g([[u * 0.5, 22], [u * 1.45, bl - 8]])), 5)),
+        white(P(g([[-22, -12], [22, -12], [24, 10], [-24, 10]])))];
+}
+
 export function costumes(SUN) {
     const { DX, DY, DR, tips } = geometry(SUN);
     const tip = (deg) => tips.reduce((b, t) => (Math.abs(((t.a - deg + 540) % 360) - 180) < Math.abs(((b.a - deg + 540) % 360) - 180) ? t : b));
@@ -91,7 +101,6 @@ export function costumes(SUN) {
         const pocket = [[DX + 50, DY + 112], [DX + 104, DY + 112], [DX + 104, DY + 162], [DX + 50, DY + 162]];
         // the test tube: open at the top with a lip, round at the foot, half full, two bubbles
         const tw = 34, tl = 150, T = tip(-14), tx = T.x - 24, ty = T.y - 118, rot = 8;
-        const tube = [[-tw / 2, 0], ...arcPts(0, tl - tw / 2, tw / 2, tw / 2, 180, 0).reverse().reverse(), [tw / 2, 0]];
         const tubeD = polyline(place([[-tw / 2, 0], [-tw / 2, tl - tw / 2], ...arcPts(0, tl - tw / 2, tw / 2, tw / 2, 180, 0).slice(1), [tw / 2, 0]], tx, ty, rot));
         const inner = tw / 2 - 6, liquid = [[-inner, 76], [-inner, tl - tw / 2], ...arcPts(0, tl - tw / 2, inner, inner, 180, 0).slice(1), [inner, 76]];
         const pt = (u, v) => place([[u, v]], tx, ty, rot)[0];
@@ -134,7 +143,7 @@ export function costumes(SUN) {
         d += `L${r(pts[pts.length - 1][0])} ${r(pts[pts.length - 1][1])}`;
         const x0 = pts[pts.length - 1][0], x1 = pts[0][0], n = 5, w = (x0 - x1) / n;
         for (let i = 0; i < n; i++) d += `Q${r(x0 - w * (i + 0.5))} ${r(hem + (i % 2 ? -30 : 30))} ${r(x0 - w * (i + 1))} ${r(hem)}`;
-        out.push({ name: 'ghost', cp: 0x1F47B, face: null, ears: false, layers: [
+        out.push({ name: 'ghost', cp: 0x1F47B, face: null, ears: false, collar: false, layers: [
             { hide: hem, ops: [white(d + 'Z'), ...folds.map((f) => line(f, 6))] },   // (nothing of it shows above the hem but the sheet)
             { ops: [{ sym: 0x1F47B, only: [2, 3, 4], x: DX, y: DY + 4, size: 150, fill: '#000' }] },
         ] });
@@ -145,13 +154,19 @@ export function costumes(SUN) {
         { ops: [{ sym: 0x1F4A2, x: 512, y: 236, size: 96, fill: '#000' }] },
     ] });
 
-    // 📦 out of a present: its lower half still in the box, the lid thrown off, 😄. (🎁 too.)
+    // 📦 out of a present: 😄, its lower half in the box (its arms that reach down go in over the box's near rim and
+    // out of sight), the lid thrown off. (🎁 too.)
     {
         const x0 = 158, x1 = 500, y0 = 452, y1 = 712, dx = 70, dy = 46, bx = (x0 + x1) / 2, by = (y0 + y1) / 2 + 10, rb = 18;
         const lx = 642, ly = 118, lr = 28, lid = [[-62, -16], [62, -16], [62, 16], [-62, 16]];
         const loop = (m) => polyline(place(bez([0, -16], [[m * 50, -72], [m * 62, -12], [0, -16]]), lx, ly, lr)) + 'Z';
-        out.push({ name: 'present', cp: 0x1F4E6, also: [0x1F381], face: 0x1F604, layers: [
-            { under: true, ops: [white(P([[x0, y0], [x0 + dx, y0 - dy], [x1 + dx, y0 - dy], [x1, y0]]))] },   // its open top, behind
+        const top = [[x0, y0], [x0 + dx, y0 - dy], [x1 + dx, y0 - dy], [x1, y0]];
+        out.push({ name: 'present', cp: 0x1F4E6, also: [0x1F381], face: 0x1F604, collar: false, layers: [
+            // the arms reaching lower than the box's far rim are in it: nothing of them but what's in its mouth; the far rim
+            // behind them
+            { under: true, keep: P(top), below: y0 - dy, arms: tips.filter((t) => t.y > y0 - dy).map((t) => t.a), ops: [line(polyline(top.slice(1, 3)))] },
+            // the near rims (the box's left and right walls' tops) in front of the arms going in
+            { open: true, ops: [line(polyline(top.slice(0, 2))), line(polyline(top.slice(2)))] },
             { ops: [white(P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])), white(P([[x1, y0], [x1 + dx, y0 - dy], [x1 + dx, y1 - dy], [x1, y1]])),
                 black(P([[bx - rb, y0], [bx + rb, y0], [bx + rb, y1], [bx - rb, y1]])), black(P([[x0, by - rb], [x1, by - rb], [x1, by + rb], [x0, by + rb]])),
                 black(P([[x1, by - rb], [x1 + dx, by - rb - dy], [x1 + dx, by + rb - dy], [x1, by + rb]]))] },
@@ -159,40 +174,56 @@ export function costumes(SUN) {
         ] });
     }
 
-    // 🔫 a water pistol aimed at you, stern: 😐 with its brows down; a toy pistol in its hand (a round tank on top, a
-    // long nozzle), turned so its nozzle points out at you.
+    // 🔫 a water pistol aimed at you: 😠, and in its hand a toy pistol seen from the front, down its nozzle, | o |:
+    // its tank on top, its body, the nozzle's ring and hole in the middle, the grip below.
     {
-        const brow = [[DX - 60, DY - 54], [DX - 18, DY - 36]];
-        const T = tip(10), gx = T.x - 30, gy = T.y - 40, rot = -18;   // where its grip meets its body
-        const g = (pts) => P(place(pts, gx, gy, rot)), gp = (u, v) => place([[u, v]], gx, gy, rot)[0];
-        out.push({ name: 'watergun', cp: 0x1F52B, face: 0x1F610, layers: [
-            { ops: [line(polyline(brow), 11), line(polyline(mirror(brow, DX)), 11)] },
+        const T = tip(10), x = T.x - 70, y = T.y - 14;   // the nozzle, the hand behind
+        const rr = (a, b, c, d, k) => `M${a + k} ${b}L${c - k} ${b}Q${c} ${b} ${c} ${b + k}L${c} ${d - k}Q${c} ${d} ${c - k} ${d}L${a + k} ${d}Q${a} ${d} ${a} ${d - k}L${a} ${b + k}Q${a} ${b} ${a + k} ${b}Z`;
+        out.push({ name: 'watergun', cp: 0x1F52B, face: 0x1F620, layers: [
             { ops: [
-                white(g([[-14, 0], [18, 0], [34, 66], [4, 72]])),   // the grip
-                white(g([[-58, 8], [-30, 8], [-30, 34], [-50, 34]])),   // the trigger's guard
-                white(circle(...gp(-60, -44), 26)), white(g([[-72, -22], [-48, -22], [-48, -14], [-72, -14]])),   // the tank, its neck
-                white(`M${polyline(place([[-120, -22], [6, -22]], gx, gy, rot)).slice(1)}A${16} ${16} 0 0 1 ${polyline(place([[6, 10]], gx, gy, rot)).slice(1)}L${polyline(place([[-120, 10]], gx, gy, rot)).slice(1)}Z`),   // the body
-                white(g([[-120, -16], [-168, -12], [-168, 4], [-120, 4]])),   // the nozzle
-                white(ellipse(...gp(-170, -4), 9, 13)), black(ellipse(...gp(-171, -4), 4, 6)),   // its end, at you
+                white(rr(x - 15, y + 20, x + 15, y + 84, 8)),   // the grip
+                white(rr(x - 8, y - 76, x + 8, y - 62, 3)),   // the tank's cap
+                white(`M${x - 36} ${y - 30}L${x - 36} ${y - 44}Q${x - 36} ${y - 66} ${x} ${y - 66}Q${x + 36} ${y - 66} ${x + 36} ${y - 44}L${x + 36} ${y - 30}Z`),   // the tank
+                white(rr(x - 48, y - 32, x + 48, y + 30, 14)),   // the body, end on
+                white(circle(x, y, 20)), black(circle(x, y, 8)),   // the nozzle, at you
             ] },
         ] });
     }
 
-    // 🕎 a chacham: glasses, payos, a kippah, a tallit with its stripes, and tzitzit at its corners.
+    // 🕎 a chacham: a white kippah, and payos from his temples, curling down.
     {
-        const R = DR + 6, top = DY + 18, hem = DY + 205, sx = DR + 48, hx = DR + 70;
-        const tallit = P([[DX - sx, top], [DX - hx, hem], [DX + hx, hem], [DX + sx, top], ...arcPts(DX, DY, R, R, 8, 172)]);
-        const edge = (y) => hx - (hem - y) * (hx - sx) / (hem - top);
-        const stripe = (y, h) => black(P([[DX - edge(y), y], [DX + edge(y), y], [DX + edge(y + h), y + h], [DX - edge(y + h), y + h]]));
-        const tz = (x) => [0, 1, 2, 3].map((i) => line(`M${r(x - 9 + i * 6)} ${r(hem)}L${r(x - 12 + i * 8)} ${r(hem + 52)}`, 4));
-        const payah = []; for (let t = 0; t <= 1.0001; t += 0.005) payah.push([DX - DR - 4 + 9 * Math.sin(t * Math.PI * 12), DY - 10 + t * 130 + 6 * Math.cos(t * Math.PI * 12)]);
-        const kippah = arcPts(DX, DY - DR + 10, 50, 26, 180, 360);
+        const t0 = 204 * Math.PI / 180, sx = DX + DR * Math.cos(t0) + 6, sy = DY + DR * Math.sin(t0) + 4, payah = [];
+        for (let t = 0; t <= 1.0001; t += 0.004) { const k = Math.min(1, t * 5); payah.push([sx + k * 9 * Math.sin(t * Math.PI * 12), sy + t * 150 + k * 6 * (Math.cos(t * Math.PI * 12) - 1)]); }
+        const kippah = arcPts(DX, DY - DR + 12, 54, 28, 180, 360);
         out.push({ name: 'chacham', cp: 0x1F54E, face: 0x1F642, layers: [
-            { ops: [white(tallit), stripe(hem - 62, 12), stripe(hem - 40, 12)] },
-            { ops: [...tz(DX - hx + 14), ...tz(DX + hx - 14)] },
             { ops: [line(polyline(payah), 6), line(polyline(mirror(payah, DX)), 6)] },
-            { ops: [white(P(kippah)), line(polyline(arcPts(DX, DY - DR + 10, 38, 14, 196, 344)), 5)] },
-            { open: true, ops: [line(circle(DX - 38, DY - 37, 24), 7), line(circle(DX + 38, DY - 37, 24), 7), line(`M${r(DX - 14)} ${r(DY - 40)}Q${r(DX)} ${r(DY - 50)} ${r(DX + 14)} ${r(DY - 40)}`, 6)] },
+            { ops: [white(P(kippah))] },
+        ] });
+    }
+
+    // 🧹 a maid: 😊, a French maid's dress (black, frilled at its hem, puffed at the shoulders) with a white apron,
+    // square at its foot and frilled round, a frilled cap; the lower arms hang out below the dress; a broom in a hand.
+    {
+        const R = DR + 6, top = DY + 26, hem = DY + 212, sx = DR + 26, hx = DR + 96, n = 9;
+        const dress = [[DX - sx, top], [DX - hx, hem], [DX + hx, hem], [DX + sx, top], ...arcPts(DX, DY, R, R, 14, 166)];
+        const scallops = (x0, x1, y, k, down = 1) => { let d = `M${r(x0)} ${r(y)}`; const w = (x1 - x0) / k; for (let i = 0; i < k; i++) d += `Q${r(x0 + w * (i + 0.5))} ${r(y + down * w * 0.9)} ${r(x0 + w * (i + 1))} ${r(y)}`; return d; };
+        const frill = scallops(DX - hx - 6, DX + hx + 6, hem - 2, n) + `L${r(DX + hx + 6)} ${r(hem - 14)}L${r(DX - hx - 6)} ${r(hem - 14)}Z`;
+        const ax = 54, ay0 = DY + DR + 4, ay1 = DY + 186;
+        const apron = `M${r(DX - ax)} ${r(ay0)}L${r(DX + ax)} ${r(ay0)}L${r(DX + ax)} ${r(ay1)}L${r(DX - ax)} ${r(ay1)}Z`;
+        const apronFrill = (() => { let d = '', k = 7, w = 2 * (ax + 8) / k; const y = ay1, x0 = DX - ax - 8;
+            for (let i = 0; i < k; i++) d += circle(x0 + w * (i + 0.5), y, w / 2);
+            for (let j = 0; j < 5; j++) { const yy = ay0 + 14 + j * (ay1 - ay0 - 14) / 5; d += circle(DX - ax, yy, 9) + circle(DX + ax, yy, 9); }
+            return d; })();
+        const puff = (m) => ellipse(m ? DX + sx + 18 : DX - sx - 18, top + 8, 30, 24);
+        const cap = (() => { let d = ''; for (let a = 212; a <= 328; a += 14.5) { const [x, y] = [DX + (R + 4) * Math.cos(a * Math.PI / 180), DY + (R + 4) * Math.sin(a * Math.PI / 180)]; d += circle(x, y, 15); } return d; })();
+        // the broom in its left hand (broom(), below)
+        out.push({ name: 'maid', cp: 0x1F9F9, face: 0x1F60A, own: broom(SUN.w / 2, SUN.h / 2 + 40, 20), layers: [
+            { ops: [black(P(dress)), black(puff(false)), black(puff(true))] },
+            { ops: [white(frill)] },
+            { ops: [white(apron), white(apronFrill), white(apron, { stroke: null }),
+                line(`M${r(DX - ax)} ${r(ay0 + 2)}L${r(DX + ax)} ${r(ay0 + 2)}`, 6)] },
+            { ops: [white(cap), ...tube(polyline(arcPts(DX, DY, R + 4, R + 4, 212, 328)), 12, 'butt')] },
+            { ops: broom(96, 400, -6) },
         ] });
     }
 
@@ -211,13 +242,20 @@ export function costumes(SUN) {
 // The cat: a tail behind, out between its lower left arms and curled up at its side, white with a black band by its tip. (Its ears
 // are 😺's, as build/claudefont.mjs set them on the sun, made bigger: EAR_SCALE, in LIB.ears.)
 export function catTail() {
-    const pts = bez([262, 520], [[190, 640], [56, 690], [40, 560]]);
+    const pts = bez([214, 590], [[170, 660], [56, 690], [40, 560]]);
     const L = length(pts), w = 32;
     return { under: true, ops: [
         line(polyline(pts), w + 2 * LINE, { cap: 'round' }),
         line(polyline(cut(pts, 0, L - 50)), w, { cap: 'butt', color: '#fff' }),
         line(polyline(cut(pts, L - 30 + w / 2, L)), w, { cap: 'round', color: '#fff' }),
     ] };
+}
+// And a collar with a bell, round the bottom of its face (not where a costume says `collar: false`).
+export function catCollar(SUN) {
+    const { DX, DY, DR } = geometry(SUN), R = DR + 8, bx = DX, by = DY + R + 26;
+    const band = polyline(arcPts(DX, DY, R, R, 28, 152));
+    return { ops: [line(band, 16 + 2 * LINE, { cap: 'butt' }), line(band, 16, { cap: 'butt', color: '#fff' }),
+        white(circle(bx, by, 22)), line(`M${r(bx - 21)} ${r(by - 5)}L${r(bx + 21)} ${r(by - 5)}`, 6), black(circle(bx, by + 8, 5)), line(`M${r(bx)} ${r(by + 8)}L${r(bx)} ${r(by + 20)}`, 5)] };
 }
 export const EAR_SCALE = 1.15;
 
@@ -260,11 +298,19 @@ export function pageLib({ SUN, GAP, PARTS, EAR_SCALE }) {
         return o;
     };
     // On top: white where it's drawn (and, unless `open`, all its outline encloses) and GAP round that, then its ink.
-    // (With `hide`, nothing of the glyph above that row is left.) Under: its ink only where the glyph isn't, nor within
+    // (With `hide`, nothing of the glyph above that row is left; with `keep`, nothing of its `arms` (their angles) but
+    // what's inside it.) Under: its ink only where the glyph isn't, nor within
     // GAP of it (nor in what it encloses).
     const lay = (B, layer) => {
         const { paint, ink } = raster(layer.ops), o = new Uint8Array(W * H);
-        if (layer.under) { const near = grow(enclosed(B), GAP); for (let i = 0; i < W * H; i++) o[i] = B[i] || (ink[i] && !near[i]) ? 1 : 0; return o; }
+        if (layer.under) {
+            if (layer.keep) {
+                const k = raster([{ d: layer.keep, fill: '#000' }]).paint;
+                const arm = (i) => R[i] > DR + 2 && layer.arms.some((a) => Math.abs(((Math.atan2(Math.floor(i / W) + 0.5 - DY, i % W + 0.5 - DX) * 180 / Math.PI - a + 540) % 360) - 180) < 16);
+                B = B.map((b, i) => (b && (k[i] || !arm(i)) ? 1 : 0));
+            }
+            const near = grow(enclosed(B), GAP); for (let i = 0; i < W * H; i++) o[i] = B[i] || (ink[i] && !near[i]) ? 1 : 0; return o;
+        }
         const S = grow(layer.open ? paint : enclosed(paint), GAP);
         for (let i = 0; i < W * H; i++) o[i] = (B[i] && !S[i] && !(layer.hide && i < layer.hide * W)) || ink[i] ? 1 : 0;
         return o;
@@ -282,7 +328,14 @@ export function pageLib({ SUN, GAP, PARTS, EAR_SCALE }) {
         const disc = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) disc[i] = ink[i] || R[i] <= ringOut + 3 ? 1 : 0;
         const inside = enclosed(disc); for (let i = 0; i < W * H; i++) inside[i] = inside[i] && R[i] > ringOut + 3 ? 1 : 0;
         const S = grow(inside, GAP), o = new Uint8Array(W * H);
-        for (let i = 0; i < W * H; i++) o[i] = (B[i] && !(S[i] && R[i] > DR + 10)) || ink[i] ? 1 : 0;   // (the ring's inside edge kept)
+        for (let i = 0; i < W * H; i++) o[i] = (B[i] && !(S[i] && R[i] > DR + 10)) || ink[i] ? 1 : 0;
+        // and joined to the face (Wendy): across the ring, white under each ear's inside, black under its lines
+        const px = (a, rr) => { const X = Math.floor(DX + rr * Math.cos(a * Math.PI / 720)), Y = Math.floor(DY + rr * Math.sin(a * Math.PI / 720)); return X >= 0 && Y >= 0 && X < W && Y < H ? Y * W + X : -1; };
+        for (let a = 720; a < 1440; a++) {   // (the upper half)
+            const q = px(a, ringOut + 6); if (q < 0) continue;
+            if (inside[q] && !ink[q]) for (let rr = DR - 3; rr <= ringOut + 6; rr += 0.5) { const p = px(a, rr); if (p >= 0) o[p] = 0; }
+            else if (ink[q]) for (let rr = DR - 1; rr <= ringOut + 6; rr += 0.5) { const p = px(a, rr); if (p >= 0) o[p] = 1; }
+        }
         return o;
     };
     const png = (B) => {
