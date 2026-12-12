@@ -155,34 +155,35 @@ export function costumes(SUN) {
     ] });
 
     // 📦 out of a present (Wendy's sketch): 😄 peeking over the box's front, its lower arms hanging out over the front
-    // and down it, the lid held up in its upper right hand; the arms that reach down are in the box. (🎁 too.)
+    // and down it, the one at three o'clock folded over the box's right wall (so the box's back shows), the lid held up
+    // in its upper right hand; the arms that reach down are in the box. The box white, its ribbon on the lid. (🎁 too.)
     {
-        const x0 = 158, x1 = 500, y0 = 452, y1 = 712, dx = 70, dy = 46, bx = (x0 + x1) / 2, by = (y0 + y1) / 2 + 26, rb = 16;
+        const x0 = 158, x1 = 500, y0 = 452, y1 = 712, dx = 70, dy = 46;
         const top = [[x0, y0], [x0 + dx, y0 - dy], [x1 + dx, y0 - dy], [x1, y0]];
-        // an arm hanging over the rim: a black band from just inside the box, over the edge, down the front
-        // (as the sun draws its arms: wide where it bends over, narrowing, round at the tip)
-        const hang = (x, len, lean) => {
-            const pts = bez([x, y0 - 20], [[x + lean * 0.2, y0 + 10], [x + lean * 0.6, y0 + len * 0.5], [x + lean, y0 + len]]), n = pts.length - 1;
+        // an arm along pts, as the sun draws its arms: wide where it bends over, narrowing, round at the tip
+        const arm = (pts) => {
+            const n = pts.length - 1;
             const side = (m) => pts.map(([px, py], i) => { const [qx, qy] = pts[Math.min(i + 1, n)], [ox, oy] = pts[Math.max(i - 1, 0)], l = Math.hypot(qx - ox, qy - oy), w = (32 - 9 * i / n) * m;
                 return [px - (qy - oy) / l * w, py + (qx - ox) / l * w]; });
-            const [tx, ty] = pts[n];
-            return [black(P([...side(1), ...side(-1).reverse()])), black(circle(tx, ty, 23)), black(circle(x, y0 - 20, 32))];
+            return [black(P([...side(1), ...side(-1).reverse()])), black(circle(...pts[n], 23)), black(circle(...pts[0], 32))];
         };
-        // the lid, held up: its top, its near side, its ribbon and bow
-        const lx = 598, ly = 176, lr = -32, lw = 170, lh = 30, ld = 26;
-        const lid = place([[-lw / 2, 0], [lw / 2, 0], [lw / 2, lh], [-lw / 2, lh]], lx, ly, lr), lidTop = place([[-lw / 2, 0], [-lw / 2 + ld, -ld * 0.7], [lw / 2 + ld, -ld * 0.7], [lw / 2, 0]], lx, ly, lr);
-        const loop = (m) => polyline(place(bez([ld / 2, -ld * 0.35], [[ld / 2 + m * 48, -70], [ld / 2 + m * 58, -16], [ld / 2, -ld * 0.35]]), lx, ly, lr)) + 'Z';
+        const hang = (x, len, lean) => arm(bez([x, y0 - 20], [[x + lean * 0.2, y0 + 10], [x + lean * 0.6, y0 + len * 0.5], [x + lean, y0 + len]]));
+        const fold = arm(bez([x1 - 34, y0 - 8], [[x1 + 2, y0 - 34], [x1 + 30, y0 - 30], [x1 + 34, y0 + 10]], [[x1 + 36, y0 + 40], [x1 + 36, y0 + 70], [x1 + 38, y0 + 100]]));
+        // the lid, held up: its top, its front and its right end, the ribbon over it and a bow
+        const lx = 588, ly = 178, lr = -28, lw = 200, lh = 34, ox = 42, oy = -28;
+        const L = (pts) => P(place(pts, lx, ly, lr));
+        const lidFront = [[-lw / 2, 0], [lw / 2, 0], [lw / 2, lh], [-lw / 2, lh]], lidTop = [[-lw / 2, 0], [-lw / 2 + ox, oy], [lw / 2 + ox, oy], [lw / 2, 0]];
+        const lidEnd = [[lw / 2, 0], [lw / 2 + ox, oy], [lw / 2 + ox, oy + lh], [lw / 2, lh]], rb = 13;
+        const loop = (m) => polyline(place(bez([ox / 2, oy / 2], [[ox / 2 + m * 54, -78], [ox / 2 + m * 64, -18], [ox / 2, oy / 2]]), lx, ly, lr)) + 'Z';
         out.push({ name: 'present', cp: 0x1F4E6, also: [0x1F381], face: 0x1F604, collar: false, layers: [
-            // the arms reaching lower than the box's front are in it: nothing of them but what's in its mouth; the far
-            // rim behind them
-            { under: true, keep: P(top), below: y0 - dy, arms: tips.filter((t) => t.y > y0).map((t) => t.a), ops: [line(polyline(top.slice(1, 3)))] },
-            { open: true, ops: [line(polyline(top.slice(0, 2))), line(polyline(top.slice(2)))] },
-            { ops: [white(P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])), white(P([[x1, y0], [x1 + dx, y0 - dy], [x1 + dx, y1 - dy], [x1, y1]])),
-                black(P([[bx - rb, y0], [bx + rb, y0], [bx + rb, y1], [bx - rb, y1]])), black(P([[x0, by - rb], [x1, by - rb], [x1, by + rb], [x0, by + rb]])),
-                black(P([[x1, by - rb], [x1 + dx, by - rb - dy], [x1 + dx, by + rb - dy], [x1, by + rb]]))] },
-            { ops: hang(196, 150, -18) }, { ops: hang(252, 112, 4) }, { ops: hang(482, 132, 10) },
-            { ops: [white(loop(-1)), white(loop(1)), white(P(lid)), white(P(lidTop)),
-                black(P(place([[-12, 0], [12, 0], [12, lh], [-12, lh]], lx, ly, lr))), black(P(place([[-12, 0], [-12 + ld, -ld * 0.7], [12 + ld, -ld * 0.7], [12, 0]], lx, ly, lr)))] },
+            // the arms reaching lower than the box's far rim are in it: nothing of them but what's in its mouth (and
+            // the one folded over the right wall not even that); the far rim behind them
+            { under: true, keep: P([[x0, y0], [x0 + dx, y0 - dy], [x1 - 40, y0 - dy], [x1 - 40, y0]]), below: y0 - dy, arms: tips.filter((t) => t.y > y0 - dy).map((t) => t.a), ops: [line(polyline(top.slice(1, 3))), line(polyline(top.slice(2)))] },
+            { open: true, ops: [line(polyline(top.slice(0, 2)))] },
+            { ops: [white(P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])), white(P([[x1, y0], [x1 + dx, y0 - dy], [x1 + dx, y1 - dy], [x1, y1]]))] },
+            { ops: hang(196, 150, -18) }, { ops: hang(252, 112, 4) }, { ops: hang(452, 132, 6) }, { ops: fold },
+            { ops: [white(loop(-1)), white(loop(1)), white(L(lidTop)), white(L(lidFront)), white(L(lidEnd)),
+                black(L([[-rb, 0], [rb, 0], [rb, lh], [-rb, lh]])), black(L([[-rb, 0], [-rb + ox, oy], [rb + ox, oy], [rb, 0]]))] },
         ] });
     }
 
@@ -252,7 +253,7 @@ export function costumes(SUN) {
 }
 
 // The cat: a tail behind, out between its lower left arms and curled up at its side, white with a black band by its tip. (Its ears
-// are 😺's, as build/claudefont.mjs set them on the sun, made bigger: EAR_SCALE, in LIB.ears.)
+// are 😺's, as build/claudefont.mjs set them on the sun: LIB.ears.)
 export function catTail() {
     const pts = bez([214, 590], [[170, 660], [56, 690], [40, 560]]);
     const L = length(pts), w = 32;
@@ -269,10 +270,10 @@ export function catCollar(SUN) {
     return { ops: [line(band, 7 + 12, { cap: 'round' }), line(band, 7, { cap: 'round', color: '#fff' }),
         white(circle(bx, by, 22)), line(`M${r(bx - 21)} ${r(by - 5)}L${r(bx + 21)} ${r(by - 5)}`, 6), black(circle(bx, by + 8, 5)), line(`M${r(bx)} ${r(by + 8)}L${r(bx)} ${r(by + 20)}`, 5)] };
 }
-export const EAR_SCALE = 1.15;
+export const EAR_LINE = 8;   // the ears' sides, about Symbola's
 
 // In the page: rasterising those layers and laying them on a glyph (a mask of its ink, 1 black, the sun's pixels).
-export function pageLib({ SUN, GAP, PARTS, EAR_SCALE }) {
+export function pageLib({ SUN, GAP, PARTS, EAR_LINE }) {
     const W = SUN.w, H = SUN.h, [x0, y0, x1, y1] = SUN.disc, DX = (x0 + x1) / 2, DY = (y0 + y1) / 2, DR = (x1 - x0) / 2;
     const R = new Float32Array(W * H); for (let i = 0; i < W * H; i++) R[i] = Math.hypot(i % W + 0.5 - DX, Math.floor(i / W) + 0.5 - DY);
     // Symbola's glyph (or some of its outlines), its box's middle at (x, y), size pixels across its longer side.
@@ -327,27 +328,36 @@ export function pageLib({ SUN, GAP, PARTS, EAR_SCALE }) {
         for (let i = 0; i < W * H; i++) o[i] = (B[i] && !S[i] && !(layer.hide && i < layer.hide * W)) || ink[i] ? 1 : 0;
         return o;
     };
-    // The cat's ears: 😺's (what lay outside its ring on the sun), each EAR_SCALE times as big about where it meets
-    // the ring, white inside and GAP round, on the sun's ring.
+    // The cat's ears: 😺's (what lay outside its ring on the sun), as triangles: each one's tip, and the outer edges of
+    // its two sides where they meet the ring, its sides carried on straight to the face, so that the white inside
+    // each ear runs into the face's white in a triangle (Wendy); white inside, its two sides black, GAP round it.
     const ears = (B, { ink: E, ringOut }) => {
-        const sides = [0, 1].map((s) => { let n = 0, sx = 0, my = 0; for (let i = 0; i < W * H; i++) if (E[i] && (i % W < DX) === !s) { n++; sx += i % W; my = Math.max(my, Math.floor(i / W)); } return [sx / n, my]; });
-        const ink = new Uint8Array(W * H);
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-            const [bx, by] = sides[x < DX ? 0 : 1], u = Math.floor(bx + (x + 0.5 - bx) / EAR_SCALE), v = Math.floor(by + (y + 0.5 - by) / EAR_SCALE);
-            if (u >= 0 && v >= 0 && u < W && v < H && (u < DX) === (x < DX) && E[v * W + u]) ink[y * W + x] = 1;
+        const paint = new Uint8Array(W * H), ink = new Uint8Array(W * H);
+        const c = new OffscreenCanvas(W, H), g = c.getContext('2d');
+        for (const left of [true, false]) {
+            let tip = null, a0 = null, a1 = null;
+            const ang = (x, y) => Math.atan2(y - DY, x - DX);
+            for (let i = 0; i < W * H; i++) {
+                const x = i % W, y = (i - x) / W; if (!E[i] || (x < DX) !== left) continue;
+                if (!tip || y < tip[1]) tip = [x + 0.5, y + 0.5];
+                if (R[i] < ringOut + 3 || R[i] > ringOut + 7) continue;
+                const a = ang(x + 0.5, y + 0.5); if (!a0 || a < a0[0]) a0 = [a, x + 0.5, y + 0.5]; if (!a1 || a > a1[0]) a1 = [a, x + 0.5, y + 0.5];
+            }
+            const meet = ([px, py], [qx, qy], rr) => {   // where tip → base first meets the circle rr round the disc's centre
+                const ux = qx - px, uy = qy - py, fx = px - DX, fy = py - DY, A = ux * ux + uy * uy, Bq = 2 * (fx * ux + fy * uy), C = fx * fx + fy * fy - rr * rr;
+                const t = (-Bq - Math.sqrt(Math.max(0, Bq * Bq - 4 * A * C))) / (2 * A); return [px + t * ux, py + t * uy];
+            };
+            const A = meet(tip, [a0[1], a0[2]], DR - 2), Bp = meet(tip, [a1[1], a1[2]], DR - 2);
+            g.fillStyle = '#fff'; g.beginPath(); g.moveTo(...tip); g.lineTo(...A); g.lineTo(...Bp); g.closePath(); g.fill();
+            // its sides, inside its outline (so the ear keeps its size), meeting in a point at the tip
+            g.save(); g.beginPath(); g.moveTo(...tip); g.lineTo(...A); g.lineTo(...Bp); g.closePath(); g.clip();
+            g.strokeStyle = '#000'; g.lineWidth = 2 * EAR_LINE; g.lineJoin = 'miter'; g.miterLimit = 20;
+            g.beginPath(); g.moveTo(...A); g.lineTo(...tip); g.lineTo(...Bp); g.stroke(); g.restore();
         }
-        // inside each ear: what it and the ring enclose; then white there and round the ear, but the ring stays
-        const disc = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) disc[i] = ink[i] || R[i] <= ringOut + 3 ? 1 : 0;
-        const inside = enclosed(disc); for (let i = 0; i < W * H; i++) inside[i] = inside[i] && R[i] > ringOut + 3 ? 1 : 0;
-        const S = grow(inside, GAP), o = new Uint8Array(W * H);
-        for (let i = 0; i < W * H; i++) o[i] = (B[i] && !(S[i] && R[i] > DR + 10)) || ink[i] ? 1 : 0;
-        // and joined to the face (Wendy): across the ring, white under each ear's inside, black under its lines
-        const px = (a, rr) => { const X = Math.floor(DX + rr * Math.cos(a * Math.PI / 720)), Y = Math.floor(DY + rr * Math.sin(a * Math.PI / 720)); return X >= 0 && Y >= 0 && X < W && Y < H ? Y * W + X : -1; };
-        for (let a = 720; a < 1440; a++) {   // (the upper half)
-            const q = px(a, ringOut + 6); if (q < 0) continue;
-            if (inside[q] && !ink[q]) for (let rr = DR - 3; rr <= ringOut + 6; rr += 0.5) { const p = px(a, rr); if (p >= 0) o[p] = 0; }
-            else if (ink[q]) for (let rr = DR - 1; rr <= ringOut + 6; rr += 0.5) { const p = px(a, rr); if (p >= 0) o[p] = 1; }
-        }
+        const d = g.getImageData(0, 0, W, H).data;
+        for (let i = 0; i < W * H; i++) { paint[i] = d[i * 4 + 3] > 127 ? 1 : 0; ink[i] = paint[i] && d[i * 4] < 128 && R[i] > DR ? 1 : 0; }
+        const S = grow(paint, GAP), o = new Uint8Array(W * H);
+        for (let i = 0; i < W * H; i++) o[i] = (B[i] && !(S[i] && (R[i] > DR - 2 || paint[i]))) || ink[i] ? 1 : 0;
         return o;
     };
     const png = (B) => {

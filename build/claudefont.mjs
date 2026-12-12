@@ -18,7 +18,7 @@ import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { trace } from './trace.mjs';
-import { PARTS, costumes, catTail, catCollar, pageLib, EAR_SCALE } from './costumes.mjs';
+import { PARTS, costumes, catTail, catCollar, pageLib, EAR_LINE } from './costumes.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const PY = path.join(ROOT, 'build', 'claudefont.py');
@@ -229,7 +229,7 @@ for (const [name, parts] of [['claude', ['body']], ['claude.smile', ['body', 'fa
     out[name] = { loops: await traced(png) };
 }
 // Costumes, then every glyph as a cat (build/costumes.mjs).
-await page.evaluate(`window.LIB = (${pageLib})(${JSON.stringify({ SUN, GAP, PARTS: parts, EAR_SCALE })})`);
+await page.evaluate(`window.LIB = (${pageLib})(${JSON.stringify({ SUN, GAP, PARTS: parts, EAR_LINE })})`);
 const COSTUMES = costumes(SUN);
 for (const c of COSTUMES) {
     if (ONLY && !(ONLY.has(c.name) && ONLY.has(typeof c.face === 'number' ? c.face.toString(16).toUpperCase() : '1F63A'))) continue;
