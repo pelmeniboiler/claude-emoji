@@ -180,7 +180,7 @@ add_traced()
 if MODE == 'preview':
     preview(); sys.exit()
 
-OWN = [c['cp'] for c in COSTUMES if f"u{c['cp']:04X}" in TRACED]   # emoji Symbola hasn't, drawn by build/costumes.mjs
+OWN = [cp for c in COSTUMES for cp in [c['cp'], *c['also']] if f"u{cp:04X}" in TRACED]   # emoji Symbola hasn't, drawn by build/costumes.mjs
 TAILCPS = [CAT, *[cp for c in COSTUMES for cp in [c['cp'], *c['also']] if cp in SYM_CMAP or cp in OWN]]
 for cp in OWN: GLYPHS[f'u{cp:04X}'] = (WIDTH, lambda p, cp=cp: draw_loops(p, TRACED[f'u{cp:04X}']['loops']))
 for cp in [cp for cp in TAILCPS if f'u{cp:04X}' not in GLYPHS]: GLYPHS[f'u{cp:04X}'] = (sym_width(cp), lambda p, cp=cp: draw_symbola(p, cp))
@@ -224,7 +224,7 @@ out = ROOT / 'dist' / 'CLAUDE.otf'
 fb.font.save(out)
 w = TTFont(out); w.flavor = 'woff2'; w.save(out.with_suffix('.woff2'))
 # The faces it has, its costumes (each one's emoji) and the cat's emoji, for the emoji viewer.
-out.with_suffix('.json').write_text(json.dumps({'faces': FACES, 'costumes': {c['name']: [c['cp'], *[cp for cp in c['also'] if cp in SYM_CMAP]] for c in COSTUMES}, 'cat': CAT}) + '\n')
+out.with_suffix('.json').write_text(json.dumps({'faces': FACES, 'costumes': {c['name']: [c['cp'], *[cp for cp in c['also'] if cp in SYM_CMAP or cp in OWN]] for c in COSTUMES}, 'cat': CAT}) + '\n')
 # The README's pictures, as SVG for build/claudefont.mjs to turn into PNG (docs/hero.png, docs/faces.png).
 (ROOT / 'docs').mkdir(exist_ok=True)
 Path(sys.argv[2]).with_name('claude-hero.svg').write_text(sheet(HERO, len(HERO)))

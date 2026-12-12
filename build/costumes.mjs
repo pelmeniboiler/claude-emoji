@@ -6,7 +6,7 @@
 // `under` goes behind the sun instead, cut back GAP pixels from it.
 //   🌞 ZWJ 🔬 science (a lab coat round its arms, a test tube in one hand, goggles up on its forehead)
 //   🌞 ZWJ 👻 a ghost (a sheet over it, Symbola's 👻's face on the sheet)    🌞 ZWJ 💢 grumpy
-//   🌞 ZWJ 🔫 a water pistol aimed at you, 😠
+//   🌞 ZWJ 📦 out of a present, its lid held up (🎁 too)    🌞 ZWJ 🔫 a water pistol aimed at you, 😠
 //   🌞 ZWJ 🕎 a chacham: a white kippah and payos    🌞 ZWJ 🕷 a spider, eight eyes (🕸 too)
 //   🌞 ZWJ 🧹 a maid, with her broom (Symbola has no 🧹: that's the broom alone, drawn here)
 // And cats: any Claude, then ZWJ 🐈, gets Symbola's cat ears (😺's) and a tail out from behind its arms, white with
@@ -77,6 +77,17 @@ function broom(x, y, deg) {
         white(P(g([[-22, -12], [22, -12], [24, 10], [-24, 10]])))];
 }
 
+// A test tube on its own (🧪, which Symbola hasn't): open at the top with a lip, round at its foot, half full, two
+// bubbles; its middle at (x, y), turned by deg.
+function testTube(x, y, deg) {
+    const tw = 150, tl = 560, g = (pts) => place(pts.map(([u, v]) => [u, v - tl / 2]), x, y, deg), inner = tw / 2 - 24;
+    const glass = [[-tw / 2, 0], [-tw / 2, tl - tw / 2], ...arcPts(0, tl - tw / 2, tw / 2, tw / 2, 180, 0).slice(1), [tw / 2, 0]];
+    const liquid = [[-inner, 280], [-inner, tl - tw / 2], ...arcPts(0, tl - tw / 2, inner, inner, 180, 0).slice(1), [inner, 280]];
+    const at = (u, v) => g([[u, v]])[0];
+    return [white(P(g(glass)), { width: 28 }), white(P(g([[-tw / 2 - 26, -24], [tw / 2 + 26, -24], [tw / 2 + 26, 20], [-tw / 2 - 26, 20]])), { width: 28 }),
+        black(P(g(liquid))), { d: circle(...at(16, 370), 18), fill: '#fff' }, { d: circle(...at(-20, 440), 14), fill: '#fff' }];
+}
+
 export function costumes(SUN) {
     const { DX, DY, DR, tips } = geometry(SUN);
     const tip = (deg) => tips.reduce((b, t) => (Math.abs(((t.a - deg + 540) % 360) - 180) < Math.abs(((b.a - deg + 540) % 360) - 180) ? t : b));
@@ -90,7 +101,7 @@ export function costumes(SUN) {
     const out = [];
 
     // 🔬 science: a lab coat round its arms (open at the front, its face showing), a pocket of pens, goggles up on its
-    // forehead, a test tube held up in one hand. (🧪 and 🥼 too, where Symbola has them.)
+    // forehead, a test tube held up in one hand. (🧪 too, drawn here: Symbola hasn't it; and 🥼, where Symbola has it.)
     {
         const R = DR + 8, hem = DY + 195;
         const at = (deg) => [DX + R * Math.cos(deg * Math.PI / 180), DY + R * Math.sin(deg * Math.PI / 180)];
@@ -104,7 +115,7 @@ export function costumes(SUN) {
         const tubeD = polyline(place([[-tw / 2, 0], [-tw / 2, tl - tw / 2], ...arcPts(0, tl - tw / 2, tw / 2, tw / 2, 180, 0).slice(1), [tw / 2, 0]], tx, ty, rot));
         const inner = tw / 2 - 6, liquid = [[-inner, 76], [-inner, tl - tw / 2], ...arcPts(0, tl - tw / 2, inner, inner, 180, 0).slice(1), [inner, 76]];
         const pt = (u, v) => place([[u, v]], tx, ty, rot)[0];
-        out.push({ name: 'science', cp: 0x1F52C, also: [0x1F9EA, 0x1F97C], face: 0x1F642, layers: [
+        out.push({ name: 'science', cp: 0x1F52C, also: [0x1F9EA, 0x1F97C], face: 0x1F642, draw: { [0x1F9EA]: testTube(SUN.w / 2, SUN.h / 2 + 30, 24) }, layers: [
             { ops: [white(L.d), white(Rt.d), line(L.cuff, 6), line(Rt.cuff, 6), white(P(panel)), white(P(mirror(panel, DX))),
                 line(polyline(lapel), 6), line(polyline(mirror(lapel, DX)), 6), white(P(pocket)),
                 line(`M${r(DX + 64)} ${r(DY + 116)}L${r(DX + 64)} ${r(DY + 90)}`, 9), line(`M${r(DX + 86)} ${r(DY + 116)}L${r(DX + 88)} ${r(DY + 94)}`, 9)] },
@@ -153,6 +164,50 @@ export function costumes(SUN) {
     out.push({ name: 'grumpy', cp: 0x1F4A2, face: 0x1F620, layers: [
         { ops: [{ sym: 0x1F4A2, x: 512, y: 236, size: 96, fill: '#000' }] },
     ] });
+
+    // 📦 out of a present (🎁 too): a white box seen from its corner, 😄 peeking over its near rims, its arms out of
+    // the top; two hang over its front and one folds over its right wall (the rest are inside). Its lid, ribbon and
+    // bow on it, is held up at its side by an upper arm, the arm's tip curled over its edge. (Wendy's drawing.)
+    {
+        const N = [330, 512], Lc = [56, 446], Rc = [602, 440], F = [Lc[0] + Rc[0] - N[0], Lc[1] + Rc[1] - N[1]], h = 196;
+        const dn = ([x, y]) => [x, y + h];
+        const front = P([Lc, N, Rc, dn(Rc), dn(N), dn(Lc)]);
+        // an arm: along pts, w0 across where it starts to w1 by its round tip
+        const arm = (pts, w0, w1) => {
+            const n = pts.length, Lft = [], Rgt = [];
+            for (let i = 0; i < n; i++) {
+                const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+                const w = (w0 + (w1 - w0) * i / (n - 1)) / 2;
+                Lft.push([pts[i][0] - dy / l * w, pts[i][1] + dx / l * w]); Rgt.push([pts[i][0] + dy / l * w, pts[i][1] - dx / l * w]);
+            }
+            return [black(P([...Lft, ...Rgt.reverse()])), black(circle(...pts[n - 1], w1 / 2)), black(circle(...pts[0], w0 / 2))];
+        };
+        const hang1 = bez([418, 470], [[426, 540], [404, 600], [426, 668]]);
+        const hang2 = bez([500, 452], [[512, 520], [524, 560], [506, 616]]);
+        const fold = bez([548, 432], [[600, 420], [634, 436], [626, 470]], [[620, 510], [632, 540], [650, 556]]);
+        // the lid: its top towards us, tipped up, its two near sides showing; a ribbon across it both ways, a bow
+        const T = [[452, 30], [700, 70], [682, 290], [430, 246]], k = [-14, 30];
+        const sk = (p) => [p[0] + k[0], p[1] + k[1]];
+        const mid = (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        const c = mid(mid(T[0], T[2]), mid(T[1], T[3]));
+        const band = (a, b, c2, d) => [mid(a, b, 0.42), mid(a, b, 0.58), mid(d, c2, 0.58), mid(d, c2, 0.42)];
+        const hold = bez([520, 290], [[502, 256], [506, 232], [530, 226]]);
+        // a cat's tail hangs out over its left wall instead (it's in the box)
+        const tp = bez([232, 470], [[226, 540], [150, 560], [168, 636]]), tL = length(tp), tw = 30;
+        out.push({ name: 'present', cp: 0x1F4E6, also: [0x1F381], face: 0x1F604, collar: false,
+            tail: { only: front, ops: [line(polyline(tp), tw + 2 * LINE, { cap: 'round' }), line(polyline(cut(tp, 24, tL - 50)), tw, { cap: 'butt', color: '#fff' }),
+                line(polyline(cut(tp, tL - 30 + tw / 2, tL)), tw, { cap: 'round', color: '#fff' })] },
+            layers: [
+            { erase: P([[592, 380], [720, 380], [720, 580], [592, 580]]), ops: [] },   // its 4 o'clock arm, folded below
+            { under: true, ops: [line(polyline([Lc, F, Rc]), LINE), line(polyline([F, mid(F, dn(F), 0.5)]), LINE)] },
+            { ops: [white(front), line(polyline([N, dn(N)]), LINE)] },
+            { only: front, ops: [...arm(hang1, 62, 44), ...arm(hang2, 58, 42), ...arm(fold, 60, 42)] },
+            { ops: [white(P([T[3], T[2], sk(T[2]), sk(T[3])])), white(P([T[0], T[3], sk(T[3]), sk(T[0])])), white(P(T)),
+                black(P(band(T[0], T[1], T[2], T[3]))), black(P(band(T[1], T[2], T[3], T[0]))),
+                white(ellipse(c[0] - 34, c[1] - 10, 36, 20)), white(ellipse(c[0] + 34, c[1] - 16, 36, 20)), white(circle(c[0], c[1] - 12, 15))] },
+            { only: P(T), ops: arm(hold, 56, 40) },
+        ] });
+    }
 
     // 🔫 a water pistol aimed at you: 😠, and in its hand a toy pistol seen from the front, down its nozzle, | o |:
     // its tank on top, its body, the nozzle's ring and hole in the middle, the grip below.
@@ -278,7 +333,8 @@ export function pageLib({ SUN, GAP, PARTS, EAR_LINE }) {
         return o;
     };
     // On top: white where it's drawn (and, unless `open`, all its outline encloses) and GAP round that, then its ink.
-    // (With `hide`, nothing of the glyph above that row is left; with `keep`, nothing of its `arms` (their angles) but
+    // (With `erase`, nothing of the glyph in that outline is left first; with `only`, the white round it is cleared only
+    // inside that outline. With `hide`, nothing of the glyph above that row is left; with `keep`, nothing of its `arms` (their angles) but
     // what's inside it.) Under: its ink only where the glyph isn't, nor within
     // GAP of it (nor in what it encloses).
     const lay = (B, layer) => {
@@ -291,7 +347,9 @@ export function pageLib({ SUN, GAP, PARTS, EAR_LINE }) {
             }
             const near = grow(enclosed(B), GAP); for (let i = 0; i < W * H; i++) o[i] = B[i] || (ink[i] && !near[i]) ? 1 : 0; return o;
         }
+        if (layer.erase) { const e = raster([{ d: layer.erase, fill: '#000' }]).paint; B = B.map((b, i) => (b && !e[i] ? 1 : 0)); }
         const S = grow(layer.open ? paint : enclosed(paint), GAP);
+        if (layer.only) { const k = raster([{ d: layer.only, fill: '#000' }]).paint; for (let i = 0; i < W * H; i++) S[i] &= k[i]; }
         for (let i = 0; i < W * H; i++) o[i] = (B[i] && !S[i] && !(layer.hide && i < layer.hide * W)) || ink[i] ? 1 : 0;
         return o;
     };
