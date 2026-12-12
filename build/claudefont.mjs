@@ -245,7 +245,7 @@ for (const c of COSTUMES) {
         out[`u${c.cp.toString(16).toUpperCase()}`] = { loops: await traced(own) };
     }
 }
-const tail = catTail(), collar = catCollar(SUN), NOCOLLAR = new Set(COSTUMES.filter((c) => c.collar === false).map((c) => `claude.${c.name}`));
+const tail = catTail(), TAILS = Object.fromEntries(COSTUMES.filter((c) => c.tail).map((c) => [`claude.${c.name}`, c.tail])), collar = catCollar(SUN), NOCOLLAR = new Set(COSTUMES.filter((c) => c.collar === false).map((c) => `claude.${c.name}`));
 const CATS = new Set([...Object.keys(faces).filter((cp) => +cp >= 0x1F638 && +cp <= 0x1F640), ...COSTUMES.filter((c) => c.ears === false).map((c) => `claude.${c.name}`)]);   // (those with ears of their own, or none)
 for (const key of process.env.NOCAT ? [] : await page.evaluate(() => Object.keys(window.M))) {
     const png = await page.evaluate(({ key, tail, hasEars, collar }) => {
@@ -253,7 +253,7 @@ for (const key of process.env.NOCAT ? [] : await page.evaluate(() => Object.keys
         if (collar) B = LIB.lay(B, collar);
         if (!hasEars) B = LIB.ears(B, window.EARS);
         return LIB.png(B);
-    }, { key, tail, hasEars: CATS.has(key), collar: NOCOLLAR.has(key) ? null : collar });
+    }, { key, tail: TAILS[key] || tail, hasEars: CATS.has(key), collar: NOCOLLAR.has(key) ? null : collar });
     out[`${key}.cat`] = { loops: await traced(png) };
 }
 out._costumes = COSTUMES.map(({ name, cp, also }) => ({ name, cp, also: also || [] }));
