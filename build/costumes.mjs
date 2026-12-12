@@ -77,6 +77,17 @@ function broom(x, y, deg) {
         white(P(g([[-22, -12], [22, -12], [24, 10], [-24, 10]])))];
 }
 
+// A test tube on its own (🧪, which Symbola hasn't): open at the top with a lip, round at its foot, half full, two
+// bubbles; its middle at (x, y), turned by deg.
+function testTube(x, y, deg) {
+    const tw = 150, tl = 560, g = (pts) => place(pts.map(([u, v]) => [u, v - tl / 2]), x, y, deg), inner = tw / 2 - 24;
+    const glass = [[-tw / 2, 0], [-tw / 2, tl - tw / 2], ...arcPts(0, tl - tw / 2, tw / 2, tw / 2, 180, 0).slice(1), [tw / 2, 0]];
+    const liquid = [[-inner, 280], [-inner, tl - tw / 2], ...arcPts(0, tl - tw / 2, inner, inner, 180, 0).slice(1), [inner, 280]];
+    const at = (u, v) => g([[u, v]])[0];
+    return [white(P(g(glass)), { width: 28 }), white(P(g([[-tw / 2 - 26, -24], [tw / 2 + 26, -24], [tw / 2 + 26, 20], [-tw / 2 - 26, 20]])), { width: 28 }),
+        black(P(g(liquid))), { d: circle(...at(16, 370), 18), fill: '#fff' }, { d: circle(...at(-20, 440), 14), fill: '#fff' }];
+}
+
 export function costumes(SUN) {
     const { DX, DY, DR, tips } = geometry(SUN);
     const tip = (deg) => tips.reduce((b, t) => (Math.abs(((t.a - deg + 540) % 360) - 180) < Math.abs(((b.a - deg + 540) % 360) - 180) ? t : b));
@@ -90,7 +101,7 @@ export function costumes(SUN) {
     const out = [];
 
     // 🔬 science: a lab coat round its arms (open at the front, its face showing), a pocket of pens, goggles up on its
-    // forehead, a test tube held up in one hand. (🧪 and 🥼 too, where Symbola has them.)
+    // forehead, a test tube held up in one hand. (🧪 too, drawn here: Symbola hasn't it; and 🥼, where Symbola has it.)
     {
         const R = DR + 8, hem = DY + 195;
         const at = (deg) => [DX + R * Math.cos(deg * Math.PI / 180), DY + R * Math.sin(deg * Math.PI / 180)];
@@ -104,7 +115,7 @@ export function costumes(SUN) {
         const tubeD = polyline(place([[-tw / 2, 0], [-tw / 2, tl - tw / 2], ...arcPts(0, tl - tw / 2, tw / 2, tw / 2, 180, 0).slice(1), [tw / 2, 0]], tx, ty, rot));
         const inner = tw / 2 - 6, liquid = [[-inner, 76], [-inner, tl - tw / 2], ...arcPts(0, tl - tw / 2, inner, inner, 180, 0).slice(1), [inner, 76]];
         const pt = (u, v) => place([[u, v]], tx, ty, rot)[0];
-        out.push({ name: 'science', cp: 0x1F52C, also: [0x1F9EA, 0x1F97C], face: 0x1F642, layers: [
+        out.push({ name: 'science', cp: 0x1F52C, also: [0x1F9EA, 0x1F97C], face: 0x1F642, draw: { [0x1F9EA]: testTube(SUN.w / 2, SUN.h / 2 + 30, 24) }, layers: [
             { ops: [white(L.d), white(Rt.d), line(L.cuff, 6), line(Rt.cuff, 6), white(P(panel)), white(P(mirror(panel, DX))),
                 line(polyline(lapel), 6), line(polyline(mirror(lapel, DX)), 6), white(P(pocket)),
                 line(`M${r(DX + 64)} ${r(DY + 116)}L${r(DX + 64)} ${r(DY + 90)}`, 9), line(`M${r(DX + 86)} ${r(DY + 116)}L${r(DX + 88)} ${r(DY + 94)}`, 9)] },

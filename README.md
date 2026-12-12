@@ -8,7 +8,7 @@
 Type 🌞, a zero-width joiner, and an emoji.
 Without the font, readers see 🌞😂, which still gets the point across.
 
-It dresses up too: 🌞 ZWJ 🔬 (science), 👻 (a ghost), 💢 (grumpy), 📦 or 🎁 (out of a present), 🔫 (a water pistol),
+It dresses up too: 🌞 ZWJ 🔬 or 🧪 (science), 👻 (a ghost), 💢 (grumpy), 📦 or 🎁 (out of a present), 🔫 (a water pistol),
 🕎 (a chacham), 🕷 or 🕸 (a spider) and 🧹 (a maid). Add a joiner and 🐈 to any of them for a cat: 🌞 ZWJ 😭 ZWJ 🐈. 🌞 ZWJ 🐈 alone
 is the ^ω^ cat.
 
@@ -24,7 +24,7 @@ or on the web:
     font-family: 'CLAUDE';
     src: url('https://cdn.jsdelivr.net/gh/pelmeniboiler/claude-emoji@1/dist/CLAUDE.woff2') format('woff2');
     unicode-range: U+200D, U+2600, U+2639-263A, U+273B, U+FE0F, U+1F31E, U+1F381, U+1F408, U+1F47B,
-                   U+1F4A2, U+1F4E6, U+1F52B-1F52C, U+1F54E, U+1F577-1F578, U+1F600-1F644, U+1F910-1F927, U+1F9F9;
+                   U+1F4A2, U+1F4E6, U+1F52B-1F52C, U+1F54E, U+1F577-1F578, U+1F600-1F644, U+1F910-1F927, U+1F9EA, U+1F9F9;
 }
 body { font-family: 'CLAUDE', sans-serif; }
 ```

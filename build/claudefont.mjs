@@ -240,9 +240,10 @@ for (const c of COSTUMES) {
         return LIB.png(B);
     }, { c });
     out[`claude.${c.name}`] = { loops: await traced(png) };
-    if (c.own) {   // its emoji, drawn here where Symbola has none
-        const own = await page.evaluate(({ ops }) => LIB.png(LIB.lay(new Uint8Array(window.M.claude.length), { ops })), { ops: c.own });
-        out[`u${c.cp.toString(16).toUpperCase()}`] = { loops: await traced(own) };
+    // its emoji, drawn here where Symbola has none (`own` its own, `draw` others it also answers to)
+    for (const [cp, ops] of [...(c.own ? [[c.cp, c.own]] : []), ...Object.entries(c.draw || {})]) {
+        const own = await page.evaluate(({ ops }) => LIB.png(LIB.lay(new Uint8Array(window.M.claude.length), { ops })), { ops });
+        out[`u${(+cp).toString(16).toUpperCase()}`] = { loops: await traced(own) };
     }
 }
 const tail = catTail(), TAILS = Object.fromEntries(COSTUMES.filter((c) => c.tail).map((c) => [`claude.${c.name}`, c.tail])), collar = catCollar(SUN), NOCOLLAR = new Set(COSTUMES.filter((c) => c.collar === false).map((c) => `claude.${c.name}`));
