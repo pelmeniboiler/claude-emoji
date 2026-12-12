@@ -6,14 +6,14 @@
 // `under` goes behind the sun instead, cut back GAP pixels from it.
 //   🌞 ZWJ 🔬 science (a lab coat round its arms, a test tube in one hand, goggles up on its forehead)
 //   🌞 ZWJ 👻 a ghost (a sheet over it, Symbola's 👻's face on the sheet)    🌞 ZWJ 💢 grumpy
-//   🌞 ZWJ 📦 out of a present (🎁 too)    🌞 ZWJ 🔫 a water pistol aimed at you, 😡
+//   🌞 ZWJ 🔫 a water pistol aimed at you, 😠
 //   🌞 ZWJ 🕎 a chacham: a white kippah and payos    🌞 ZWJ 🕷 a spider, eight eyes (🕸 too)
 //   🌞 ZWJ 🧹 a maid, with her broom (Symbola has no 🧹: that's the broom alone, drawn here)
 // And cats: any Claude, then ZWJ 🐈, gets Symbola's cat ears (😺's) and a tail out from behind its arms, white with
 // a black band by its tip (the ghost just the tail: its ears would be under the sheet). 🌞 ZWJ 🐈 alone is her ^ω^ as a cat; Symbola's cat faces (😸 … 🙀) come with the tail.
 
 // Symbola's glyphs drawn here, whole or some of their outlines (build/claudefont.py's `parts`).
-export const PARTS = [0x1F47B, 0x1F4A2, 0x1F4E6, 0x1F54E, 0x1F577];
+export const PARTS = [0x1F47B, 0x1F4A2];
 export const CAT = 0x1F408;
 
 const r = (v) => Math.round(v * 10) / 10;
@@ -153,39 +153,6 @@ export function costumes(SUN) {
     out.push({ name: 'grumpy', cp: 0x1F4A2, face: 0x1F620, layers: [
         { ops: [{ sym: 0x1F4A2, x: 512, y: 236, size: 96, fill: '#000' }] },
     ] });
-
-    // 📦 out of a present (Wendy's sketch): 😄 peeking over the box's front, its lower arms hanging out over the front
-    // and down it, the one at three o'clock folded over the box's right wall (so the box's back shows), the lid held up
-    // in its upper right hand; the arms that reach down are in the box. The box white, its ribbon on the lid. (🎁 too.)
-    {
-        const x0 = 158, x1 = 500, y0 = 452, y1 = 712, dx = 70, dy = 46;
-        const top = [[x0, y0], [x0 + dx, y0 - dy], [x1 + dx, y0 - dy], [x1, y0]];
-        // an arm along pts, as the sun draws its arms: wide where it bends over, narrowing, round at the tip
-        const arm = (pts) => {
-            const n = pts.length - 1;
-            const side = (m) => pts.map(([px, py], i) => { const [qx, qy] = pts[Math.min(i + 1, n)], [ox, oy] = pts[Math.max(i - 1, 0)], l = Math.hypot(qx - ox, qy - oy), w = (32 - 9 * i / n) * m;
-                return [px - (qy - oy) / l * w, py + (qx - ox) / l * w]; });
-            return [black(P([...side(1), ...side(-1).reverse()])), black(circle(...pts[n], 23)), black(circle(...pts[0], 32))];
-        };
-        const hang = (x, len, lean) => arm(bez([x, y0 - 20], [[x + lean * 0.2, y0 + 10], [x + lean * 0.6, y0 + len * 0.5], [x + lean, y0 + len]]));
-        const fold = arm(bez([x1 - 34, y0 - 8], [[x1 + 2, y0 - 34], [x1 + 30, y0 - 30], [x1 + 34, y0 + 10]], [[x1 + 36, y0 + 40], [x1 + 36, y0 + 70], [x1 + 38, y0 + 100]]));
-        // the lid, held up: its top, its front and its right end, the ribbon over it and a bow
-        const lx = 588, ly = 178, lr = -28, lw = 200, lh = 34, ox = 42, oy = -28;
-        const L = (pts) => P(place(pts, lx, ly, lr));
-        const lidFront = [[-lw / 2, 0], [lw / 2, 0], [lw / 2, lh], [-lw / 2, lh]], lidTop = [[-lw / 2, 0], [-lw / 2 + ox, oy], [lw / 2 + ox, oy], [lw / 2, 0]];
-        const lidEnd = [[lw / 2, 0], [lw / 2 + ox, oy], [lw / 2 + ox, oy + lh], [lw / 2, lh]], rb = 13;
-        const loop = (m) => polyline(place(bez([ox / 2, oy / 2], [[ox / 2 + m * 54, -78], [ox / 2 + m * 64, -18], [ox / 2, oy / 2]]), lx, ly, lr)) + 'Z';
-        out.push({ name: 'present', cp: 0x1F4E6, also: [0x1F381], face: 0x1F604, collar: false, layers: [
-            // the arms reaching lower than the box's far rim are in it: nothing of them but what's in its mouth (and
-            // the one folded over the right wall not even that); the far rim behind them
-            { under: true, keep: P([[x0, y0], [x0 + dx, y0 - dy], [x1 - 40, y0 - dy], [x1 - 40, y0]]), below: y0 - dy, arms: tips.filter((t) => t.y > y0 - dy).map((t) => t.a), ops: [line(polyline(top.slice(1, 3))), line(polyline(top.slice(2)))] },
-            { open: true, ops: [line(polyline(top.slice(0, 2)))] },
-            { ops: [white(P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])), white(P([[x1, y0], [x1 + dx, y0 - dy], [x1 + dx, y1 - dy], [x1, y1]]))] },
-            { ops: hang(196, 150, -18) }, { ops: hang(252, 112, 4) }, { ops: hang(452, 132, 6) }, { ops: fold },
-            { ops: [white(loop(-1)), white(loop(1)), white(L(lidTop)), white(L(lidFront)), white(L(lidEnd)),
-                black(L([[-rb, 0], [rb, 0], [rb, lh], [-rb, lh]])), black(L([[-rb, 0], [-rb + ox, oy], [rb + ox, oy], [rb, 0]]))] },
-        ] });
-    }
 
     // 🔫 a water pistol aimed at you: 😠, and in its hand a toy pistol seen from the front, down its nozzle, | o |:
     // its tank on top, its body, the nozzle's ring and hole in the middle, the grip below.

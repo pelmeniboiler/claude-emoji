@@ -8,7 +8,7 @@
 # Typed as a ZWJ sequence that reads right without the font too: 🌞 (sun with face), a zero-width joiner, a face.
 #   🌞 ZWJ 😭  → the sun wearing Symbola's 😭 (each face Symbola 9 has)
 #   🌞 ZWJ ☺   → the sun as she drew it, ^ω^        🌞 ZWJ ☀ → the sun with no face
-#   🌞 ZWJ 🔬  → dressed up (build/costumes.mjs: 🔬 👻 💢 📦 🔫 🕎 🕷)
+#   🌞 ZWJ 🔬  → dressed up (build/costumes.mjs: 🔬 👻 💢 🔫 🕎 🕷 🧹)
 #   🌞 ZWJ 😭 ZWJ 🐈 → any of them as a cat: ears and a tail (🌞 ZWJ 🐈 alone: her ^ω^ as a cat)
 # ✻ works as the base too (✻ ZWJ 😭), but a browser draws ✻ and an emoji face in separate runs, so only the build
 # (which shapes with fontkit) and the text-style tails (✻ ZWJ ☺, ☀, ☹) join that way; 🌞 joins everywhere. A
@@ -116,7 +116,7 @@ def parts():
         for c in cs: sp = SVGPathPen(None); play(c, sp); ds.append(sp.getCommands())
         out[cp] = {'c': ds, 'box': box, 'boxes': [measure(c)[0] for c in cs]}
     return out
-PARTS = [0x1F47B, 0x1F4A2, 0x1F4E6, 0x1F54E, 0x1F577]   # build/costumes.mjs's PARTS
+PARTS = [0x1F47B, 0x1F4A2]   # build/costumes.mjs's PARTS
 
 TRACED = {}   # cp → loops of the whole glyph, the sun with that face on it, in the sun's own pixels (build/claudefont.mjs)
 def draw_face(pen, cp):
