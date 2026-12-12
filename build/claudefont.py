@@ -8,6 +8,8 @@
 # Typed as a ZWJ sequence that reads right without the font too: 🌞 (sun with face), a zero-width joiner, a face.
 #   🌞 ZWJ 😭  → the sun wearing Symbola's 😭 (each face Symbola 9 has)
 #   🌞 ZWJ ☺   → the sun as she drew it, ^ω^        🌞 ZWJ ☀ → the sun with no face
+#   🌞 ZWJ 🔬  → dressed up (build/costumes.mjs: 🔬 👻 💢 🔫 🕎 🕷 🧹)
+#   🌞 ZWJ 😭 ZWJ 🐈 → any of them as a cat: ears and a tail (🌞 ZWJ 🐈 alone: her ^ω^ as a cat)
 # ✻ works as the base too (✻ ZWJ 😭), but a browser draws ✻ and an emoji face in separate runs, so only the build
 # (which shapes with fontkit) and the text-style tails (✻ ZWJ ☺, ☀, ☹) join that way; 🌞 joins everywhere. A
 # variation selector after the face (☺️) makes Chrome split it off, so the face goes bare.
@@ -40,8 +42,10 @@ SYM_GS, SYM_CMAP, SYM_UPM = SYM.getGlyphSet(), SYM.getBestCmap(), SYM['head'].un
 
 UPM, FH, BOTTOM, SIDE = 1000, 940, -170, 30      # the sun's height, its foot below the baseline, room either side
 STAR, ZWJ, SUNCP, SMILE, VS16, SUNFACE = 0x273B, 0x200D, 0x2600, 0x263A, 0xFE0F, 0x1F31E
-# Faces: the smileys, not the hands, people or cats (their heads aren't a ring round a face).
-FACES = [cp for cp in [*range(0x1F600, 0x1F638), *range(0x1F641, 0x1F645), 0x2639, *range(0x1F910, 0x1F918),
+# Faces: the smileys and the cats' (😸 … 🙀), not the hands or people (their heads aren't a ring round a face).
+CAT = 0x1F408   # ZWJ 🐈 after any of them: a cat (build/costumes.mjs)
+CATFACES = range(0x1F638, 0x1F641)
+FACES = [cp for cp in [*range(0x1F600, 0x1F645), 0x2639, *range(0x1F910, 0x1F918),
                        *range(0x1F920, 0x1F926), *range(0x1F927, 0x1F930)] if cp in SYM_CMAP]
 
 def contours(cp):
@@ -103,6 +107,17 @@ def draw_loops(pen, loops):
         for p in pts[1:]: pen.lineTo(p)
         pen.closePath()
 
+def parts():
+    """Symbola's glyphs build/costumes.mjs draws with: each one's outlines (font units, y up) and its box."""
+    out = {}
+    for cp in PARTS:
+        cs = contours(cp); box = [min(measure(c)[0][i] for c in cs) if i < 2 else max(measure(c)[0][i] for c in cs) for i in range(4)]
+        ds = []
+        for c in cs: sp = SVGPathPen(None); play(c, sp); ds.append(sp.getCommands())
+        out[cp] = {'c': ds, 'box': box, 'boxes': [measure(c)[0] for c in cs]}
+    return out
+PARTS = [0x1F47B, 0x1F4A2]   # build/costumes.mjs's PARTS
+
 TRACED = {}   # cp → loops of the whole glyph, the sun with that face on it, in the sun's own pixels (build/claudefont.mjs)
 def draw_face(pen, cp):
     draw_loops(pen, TRACED[str(cp)]['loops'])
@@ -120,42 +135,75 @@ for cp in [STAR, SUNFACE, SUNCP, SMILE, *FACES]: GLYPHS[f'u{cp:04X}'] = (sym_wid
 GLYPHS['claude'] = (WIDTH, lambda p: draw_loops(p, TRACED['claude']['loops']))
 GLYPHS['claude.smile'] = (WIDTH, lambda p: draw_loops(p, TRACED['claude.smile']['loops']))
 for cp in FACES: GLYPHS[f'claude.u{cp:04X}'] = (WIDTH, lambda p, cp=cp: draw_face(p, cp))
+# Costumes, and every glyph as a cat (build/costumes.mjs): traced whole as the faces are.
+COSTUMES = []
+def add_traced():
+    COSTUMES.extend(TRACED.pop('_costumes', []))
+    for c in COSTUMES: TRACE_NAMES[f"claude.{c['name']}"] = f"claude.{c['name']}"; GLYPHS[f"claude.{c['name']}"] = (WIDTH, lambda p, k=f"claude.{c['name']}": draw_loops(p, TRACED[k]['loops']))
+    for cp in CATFACES:   # Symbola's cats come with the tail (and their own ears): that's the glyph
+        if f'{cp}.cat' in TRACED: TRACED[str(cp)] = TRACED.pop(f'{cp}.cat')
+    for k in [k for k in TRACED if k.endswith('.cat')]:
+        n = k if not k[0].isdigit() else f'claude.u{int(k[:-4]):04X}.cat'; TRACE_NAMES[n] = k
+        GLYPHS[n] = (WIDTH, lambda p, k=k: draw_loops(p, TRACED[k]['loops']))
 
 def sheet(names, cols):
     """The glyphs, black on white, cols to a row, as one SVG: the README's pictures and `npm run preview`."""
     cw = 1100; rows = (len(names) + cols - 1) // cols
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {cols * cw} {rows * cw}">',
            f'<rect width="{cols * cw}" height="{rows * cw}" fill="#fff"/>']
+    names = [n for n in names if n not in TRACE_NAMES or TRACE_NAMES[n] in TRACED]   # (a trial with ONLY: just those)
+    rows = (len(names) + cols - 1) // cols
+    out[0] = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {cols * cw} {rows * cw}">'
+    out[1] = f'<rect width="{cols * cw}" height="{rows * cw}" fill="#fff"/>'
     for i, n in enumerate(names):
         sp = SVGPathPen(None); GLYPHS[n][1](TransformPen(sp, (1, 0, 0, -1, (i % cols) * cw + 30, (i // cols) * cw + 900)))
         out.append(f'<path d="{sp.getCommands()}"/>')
     return ''.join(out) + '</svg>\n'
-ALL = ['claude', 'claude.smile', *[f'claude.u{cp:04X}' for cp in FACES]]
+TRACE_NAMES = {f'claude.u{cp:04X}': str(cp) for cp in FACES}
+ALL = lambda: ['claude', 'claude.smile', *[f'claude.u{cp:04X}' for cp in FACES], *[f"claude.{c['name']}" for c in COSTUMES]]
+CATS = lambda: [f'{n}.cat' for n in ALL() if f'{n}.cat' in GLYPHS]
 # The README's first picture: no face, her ^ω^, then 😂 😍 🤓 🤠 😭 🤔.
 HERO = ['claude', 'claude.smile', *[f'claude.u{cp:04X}' for cp in (0x1F602, 0x1F60D, 0x1F913, 0x1F920, 0x1F62D, 0x1F914) if cp in FACES]]
 
 def preview():
-    print(sheet(ALL, 12), end='')
+    show = os.environ.get('SHOW'); names = [n for n in ALL() + CATS() if not show or n in show.split(',')]
+    print(sheet(names, int(os.environ.get('COLS', 12))), end='')
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else ''
 if MODE == 'faces':   # for build/claudefont.mjs: each face's outline (font units, y up) and its circle
     print(json.dumps({cp: {'d': glyph_d(cp), **geometry(cp)} for cp in FACES})); sys.exit()
+if MODE == 'parts':
+    print(json.dumps(parts())); sys.exit()
 if MODE not in ('build', 'preview'): sys.exit(__name__ == '__main__' and 'usage: node build/claudefont.mjs')
 TRACED.update(json.loads(Path(sys.argv[2]).read_text()))
+add_traced()
 if MODE == 'preview':
     preview(); sys.exit()
 
-order, charstrings, metrics = list(GLYPHS), {}, {}
-for name, (w, draw) in GLYPHS.items():
+OWN = [c['cp'] for c in COSTUMES if f"u{c['cp']:04X}" in TRACED]   # emoji Symbola hasn't, drawn by build/costumes.mjs
+TAILCPS = [CAT, *[cp for c in COSTUMES for cp in [c['cp'], *c['also']] if cp in SYM_CMAP or cp in OWN]]
+for cp in OWN: GLYPHS[f'u{cp:04X}'] = (WIDTH, lambda p, cp=cp: draw_loops(p, TRACED[f'u{cp:04X}']['loops']))
+for cp in [cp for cp in TAILCPS if f'u{cp:04X}' not in GLYPHS]: GLYPHS[f'u{cp:04X}'] = (sym_width(cp), lambda p, cp=cp: draw_symbola(p, cp))
+order = list(GLYPHS); charstrings = {}; metrics = {}
+for name in order[len(charstrings):]:
+    w, draw = GLYPHS[name]
+    if name in charstrings: continue
     pen = T2CharStringPen(w, None); draw(pen); charstrings[name] = pen.getCharString(); metrics[name] = (w, 0)
-cmap = {0x20: 'space', ZWJ: 'zwj', VS16: 'vs16', **{cp: f'u{cp:04X}' for cp in [STAR, SUNFACE, SUNCP, SMILE, *FACES]}}
+cmap = {0x20: 'space', ZWJ: 'zwj', VS16: 'vs16', **{cp: f'u{cp:04X}' for cp in [STAR, SUNFACE, SUNCP, SMILE, *FACES, *TAILCPS]}}
 # Every base (✻, ✻ with VS16, 🌞), then a joiner, then ☀ (no face), ☺ (hers) or a face, each with or without VS16.
 BASES = [[f'u{STAR:04X}'], [f'u{STAR:04X}', 'vs16'], [f'u{SUNFACE:04X}'], [f'u{SUNFACE:04X}', 'vs16']]
-TAILS = [(SUNCP, 'claude'), (SMILE, 'claude.smile'), *[(cp, f'claude.u{cp:04X}') for cp in FACES]]
+# A costume's emoji takes a face's place (🔬, 👻 …); then ZWJ 🐈 makes any of them a cat, and 🐈 alone is her ^ω^'s.
+TAILS = [(SUNCP, 'claude'), (SMILE, 'claude.smile'), *[(cp, f'claude.u{cp:04X}') for cp in FACES],
+         *[(cp, f"claude.{c['name']}") for c in COSTUMES for cp in [c['cp'], *c['also']] if cp in SYM_CMAP or cp in OWN]]
 rules = []
+V = ['vs16 ', '']
 for base in BASES:
+    b = ' '.join(base)
     for cp, g in TAILS:
-        rules += [f"    sub {' '.join(base)} zwj u{cp:04X} vs16 by {g};", f"    sub {' '.join(base)} zwj u{cp:04X} by {g};"]
+        cat = f'{g}.cat' if f'{g}.cat' in GLYPHS else g if cp in CATFACES else None
+        if cat: rules += [f"    sub {b} zwj u{cp:04X} {v}zwj u{CAT:04X} {w}by {cat};" for v in V for w in V]
+        rules += [f"    sub {b} zwj u{cp:04X} {v}by {g};" for v in V]
+    rules += [f"    sub {b} zwj u{CAT:04X} {w}by claude.smile.cat;" for w in V]
 fea = 'languagesystem DFLT dflt;\nlanguagesystem latn dflt;\nfeature ccmp {\n' + '\n'.join(rules) + '\n} ccmp;\n'
 
 fb = FontBuilder(UPM, isTTF=False)
@@ -175,12 +223,12 @@ addOpenTypeFeaturesFromString(fb.font, fea)
 out = ROOT / 'dist' / 'CLAUDE.otf'
 fb.font.save(out)
 w = TTFont(out); w.flavor = 'woff2'; w.save(out.with_suffix('.woff2'))
-# The faces it has, for the emoji viewer.
-out.with_suffix('.json').write_text(json.dumps({'faces': FACES}) + '\n')
+# The faces it has, its costumes (each one's emoji) and the cat's emoji, for the emoji viewer.
+out.with_suffix('.json').write_text(json.dumps({'faces': FACES, 'costumes': {c['name']: [c['cp'], *[cp for cp in c['also'] if cp in SYM_CMAP]] for c in COSTUMES}, 'cat': CAT}) + '\n')
 # The README's pictures, as SVG for build/claudefont.mjs to turn into PNG (docs/hero.png, docs/faces.png).
 (ROOT / 'docs').mkdir(exist_ok=True)
 Path(sys.argv[2]).with_name('claude-hero.svg').write_text(sheet(HERO, len(HERO)))
-Path(sys.argv[2]).with_name('claude-faces.svg').write_text(sheet(ALL, 12))
+Path(sys.argv[2]).with_name('claude-faces.svg').write_text(sheet(ALL(), 12))
 # Its licence goes with it.
 (ROOT / 'dist' / 'CLAUDE-LICENSE.txt').write_text((ROOT / 'LICENSE').read_text())
-print(f"{len(FACES)} faces → {out.name} ({out.stat().st_size // 1024} KB), CLAUDE.woff2 ({out.with_suffix('.woff2').stat().st_size // 1024} KB)")
+print(f"{len(FACES)} faces, {len(COSTUMES)} costumes, each as a cat too → {out.name} ({out.stat().st_size // 1024} KB), CLAUDE.woff2 ({out.with_suffix('.woff2').stat().st_size // 1024} KB)")

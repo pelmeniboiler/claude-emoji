@@ -18,6 +18,7 @@ import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { trace } from './trace.mjs';
+import { PARTS, costumes, catTail, catCollar, pageLib, EAR_LINE } from './costumes.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const PY = path.join(ROOT, 'build', 'claudefont.py');
@@ -29,7 +30,9 @@ const GAP = 4;   // pixels of the sun's 720 between it and what's laid on it
 // rolling on the floor just its face (no shoes, no hand); the scream's hands and the plumes sealed to fill white.
 const TWEAKS = { 0x1F607: { holes: false }, 0x1F920: { hat: { cut: 858, scale: 1.25 } }, 0x1F923: { faceOnly: true }, 0x1F631: { wall: true }, 0x1F624: { close: 5 } };
 const SUN = JSON.parse(await fs.readFile(path.join(ROOT, 'src', 'sun.json'), 'utf8'));
-const faces = JSON.parse(spawnSync('python3', [PY, 'faces'], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout);
+const py = (mode) => JSON.parse(spawnSync('python3', [PY, mode], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout);
+const faces = py('faces'), parts = py('parts');
+const ONLY = process.env.ONLY ? new Set([...process.env.ONLY.split(','), '1F63A']) : null;   // ONLY=1F620,ghost: try a few (with `preview`)
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const page = await browser.newPage();
 await page.setContent('<!doctype html><html><body></body></html>');
@@ -37,7 +40,8 @@ const out = {};
 // A glyph drawn black on white in the sun's 720 pixels, as outlines (build/trace.mjs), its corners on the font's grid.
 const traced = async (png) => (await trace(page, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SUN.w} ${SUN.h}"><image href="${png}" width="${SUN.w}" height="${SUN.h}"/></svg>`, { H: SUN.h, mask: 'dark', edge: false, grid: GRID })).loops;
 for (const [cp, face] of Object.entries(faces)) {
-    const png = await page.evaluate(({ SUN, face, GAP, tw }) => {
+    if (ONLY && !ONLY.has((+cp).toString(16).toUpperCase())) continue;
+    const png = await page.evaluate(({ SUN, face, GAP, tw, cp }) => {
         const W = SUN.w, H = SUN.h, [x0, y0, x1, y1] = SUN.disc, DX = (x0 + x1) / 2, DY = (y0 + y1) / 2, DR = (x1 - x0) / 2;
         const mask = (draw) => { const c = new OffscreenCanvas(W, H), g = c.getContext('2d'); draw(g); const d = g.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0; return m; };
         const loopsPath = (loops) => { const p = new Path2D(); for (const l of loops) { p.moveTo(l[0], l[1]); for (let i = 2; i < l.length; i += 2) p.lineTo(l[i], l[i + 1]); p.closePath(); } return p; };
@@ -194,25 +198,65 @@ for (const [cp, face] of Object.entries(faces)) {
                 if (level && hidden > 20) for (let i = 0; i < W * H; i++) if (inArm(i)) { sunLeft[i] = 1; hatS[i] = 0; hatInk[i] = 0; }
             }
         }
+        const M = new Uint8Array(W * H);
         for (let i = 0; i < W * H; i++) {
-            const on = hatS && hatS[i] ? hatInk[i] : F[i] || sunLeft[i];
+            const on = M[i] = hatS && hatS[i] ? hatInk[i] : F[i] || sunLeft[i] ? 1 : 0;
             im.data[i * 4 + 3] = 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = on ? 0 : 255;
+        }
+        // Kept for the costumes and the cats (below): the glyph's ink; and 😺's ears, what lies outside its ring.
+        (window.M ??= {})[cp] = M;
+        if (+cp === 0x1F63A) {
+            const ink = new Uint8Array(W * H);
+            for (let i = 0; i < W * H; i++) if (R[i] > ringOut + 2) ink[i] = F[i];
+            window.EARS = { ink, ringOut };
         }
         g.putImageData(im, 0, 0);
         return c.convertToBlob({ type: 'image/png' }).then((b) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }));
-    }, { SUN, face, GAP, tw: TWEAKS[cp] || {} });
+    }, { SUN, face, GAP, tw: TWEAKS[cp] || {}, cp });
     out[cp] = { loops: await traced(png) };
 }
 // The sun alone, and with her ^ω^ (src/sun.json's polygons), traced the same way, so every glyph has one outline.
 for (const [name, parts] of [['claude', ['body']], ['claude.smile', ['body', 'face']]]) {
-    const png = await page.evaluate(({ SUN, parts }) => {
+    const png = await page.evaluate(({ SUN, parts, name }) => {
         const c = new OffscreenCanvas(SUN.w, SUN.h), g = c.getContext('2d'), p = new Path2D();
         for (const part of parts) for (const l of SUN[part]) { p.moveTo(l[0], l[1]); for (let i = 2; i < l.length; i += 2) p.lineTo(l[i], l[i + 1]); p.closePath(); }
         g.fillStyle = '#fff'; g.fillRect(0, 0, SUN.w, SUN.h); g.fillStyle = '#000'; g.fill(p, 'nonzero');   // as the font filled them
+        const d = g.getImageData(0, 0, SUN.w, SUN.h).data, M = new Uint8Array(SUN.w * SUN.h);
+        for (let i = 0; i < M.length; i++) M[i] = d[i * 4] < 128 ? 1 : 0;
+        (window.M ??= {})[name] = M;
         return c.convertToBlob({ type: 'image/png' }).then((b) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }));
-    }, { SUN, parts });
+    }, { SUN, parts, name });
     out[name] = { loops: await traced(png) };
 }
+// Costumes, then every glyph as a cat (build/costumes.mjs).
+await page.evaluate(`window.LIB = (${pageLib})(${JSON.stringify({ SUN, GAP, PARTS: parts, EAR_LINE })})`);
+const COSTUMES = costumes(SUN);
+for (const c of COSTUMES) {
+    if (ONLY && !(ONLY.has(c.name) && ONLY.has(typeof c.face === 'number' ? c.face.toString(16).toUpperCase() : '1F63A'))) continue;
+    const png = await page.evaluate(({ c }) => {
+        let B = window.M[c.face == null ? 'claude' : c.face === 'smile' ? 'claude.smile' : c.face];
+        for (const l of c.layers) B = LIB.lay(B, l);
+        window.M[`claude.${c.name}`] = B;
+        return LIB.png(B);
+    }, { c });
+    out[`claude.${c.name}`] = { loops: await traced(png) };
+    if (c.own) {   // its emoji, drawn here where Symbola has none
+        const own = await page.evaluate(({ ops }) => LIB.png(LIB.lay(new Uint8Array(window.M.claude.length), { ops })), { ops: c.own });
+        out[`u${c.cp.toString(16).toUpperCase()}`] = { loops: await traced(own) };
+    }
+}
+const tail = catTail(), collar = catCollar(SUN), NOCOLLAR = new Set(COSTUMES.filter((c) => c.collar === false).map((c) => `claude.${c.name}`));
+const CATS = new Set([...Object.keys(faces).filter((cp) => +cp >= 0x1F638 && +cp <= 0x1F640), ...COSTUMES.filter((c) => c.ears === false).map((c) => `claude.${c.name}`)]);   // (those with ears of their own, or none)
+for (const key of process.env.NOCAT ? [] : await page.evaluate(() => Object.keys(window.M))) {
+    const png = await page.evaluate(({ key, tail, hasEars, collar }) => {
+        let B = LIB.lay(window.M[key], tail);
+        if (collar) B = LIB.lay(B, collar);
+        if (!hasEars) B = LIB.ears(B, window.EARS);
+        return LIB.png(B);
+    }, { key, tail, hasEars: CATS.has(key), collar: NOCOLLAR.has(key) ? null : collar });
+    out[`${key}.cat`] = { loops: await traced(png) };
+}
+out._costumes = COSTUMES.map(({ name, cp, also }) => ({ name, cp, also: also || [] }));
 await browser.close();
 const tmp = path.join(os.tmpdir(), 'claudefont-traced.json');
 await fs.writeFile(tmp, JSON.stringify(out));
