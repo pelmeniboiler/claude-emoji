@@ -154,23 +154,35 @@ export function costumes(SUN) {
         { ops: [{ sym: 0x1F4A2, x: 512, y: 236, size: 96, fill: '#000' }] },
     ] });
 
-    // 📦 out of a present: 😄, its lower half in the box (its arms that reach down go in over the box's near rim and
-    // out of sight), the lid thrown off. (🎁 too.)
+    // 📦 out of a present (Wendy's sketch): 😄 peeking over the box's front, its lower arms hanging out over the front
+    // and down it, the lid held up in its upper right hand; the arms that reach down are in the box. (🎁 too.)
     {
-        const x0 = 158, x1 = 500, y0 = 452, y1 = 712, dx = 70, dy = 46, bx = (x0 + x1) / 2, by = (y0 + y1) / 2 + 10, rb = 18;
-        const lx = 642, ly = 118, lr = 28, lid = [[-62, -16], [62, -16], [62, 16], [-62, 16]];
-        const loop = (m) => polyline(place(bez([0, -16], [[m * 50, -72], [m * 62, -12], [0, -16]]), lx, ly, lr)) + 'Z';
+        const x0 = 158, x1 = 500, y0 = 452, y1 = 712, dx = 70, dy = 46, bx = (x0 + x1) / 2, by = (y0 + y1) / 2 + 26, rb = 16;
         const top = [[x0, y0], [x0 + dx, y0 - dy], [x1 + dx, y0 - dy], [x1, y0]];
+        // an arm hanging over the rim: a black band from just inside the box, over the edge, down the front
+        // (as the sun draws its arms: wide where it bends over, narrowing, round at the tip)
+        const hang = (x, len, lean) => {
+            const pts = bez([x, y0 - 20], [[x + lean * 0.2, y0 + 10], [x + lean * 0.6, y0 + len * 0.5], [x + lean, y0 + len]]), n = pts.length - 1;
+            const side = (m) => pts.map(([px, py], i) => { const [qx, qy] = pts[Math.min(i + 1, n)], [ox, oy] = pts[Math.max(i - 1, 0)], l = Math.hypot(qx - ox, qy - oy), w = (32 - 9 * i / n) * m;
+                return [px - (qy - oy) / l * w, py + (qx - ox) / l * w]; });
+            const [tx, ty] = pts[n];
+            return [black(P([...side(1), ...side(-1).reverse()])), black(circle(tx, ty, 23)), black(circle(x, y0 - 20, 32))];
+        };
+        // the lid, held up: its top, its near side, its ribbon and bow
+        const lx = 598, ly = 176, lr = -32, lw = 170, lh = 30, ld = 26;
+        const lid = place([[-lw / 2, 0], [lw / 2, 0], [lw / 2, lh], [-lw / 2, lh]], lx, ly, lr), lidTop = place([[-lw / 2, 0], [-lw / 2 + ld, -ld * 0.7], [lw / 2 + ld, -ld * 0.7], [lw / 2, 0]], lx, ly, lr);
+        const loop = (m) => polyline(place(bez([ld / 2, -ld * 0.35], [[ld / 2 + m * 48, -70], [ld / 2 + m * 58, -16], [ld / 2, -ld * 0.35]]), lx, ly, lr)) + 'Z';
         out.push({ name: 'present', cp: 0x1F4E6, also: [0x1F381], face: 0x1F604, collar: false, layers: [
-            // the arms reaching lower than the box's far rim are in it: nothing of them but what's in its mouth; the far rim
-            // behind them
-            { under: true, keep: P(top), below: y0 - dy, arms: tips.filter((t) => t.y > y0 - dy).map((t) => t.a), ops: [line(polyline(top.slice(1, 3)))] },
-            // the near rims (the box's left and right walls' tops) in front of the arms going in
+            // the arms reaching lower than the box's front are in it: nothing of them but what's in its mouth; the far
+            // rim behind them
+            { under: true, keep: P(top), below: y0 - dy, arms: tips.filter((t) => t.y > y0).map((t) => t.a), ops: [line(polyline(top.slice(1, 3)))] },
             { open: true, ops: [line(polyline(top.slice(0, 2))), line(polyline(top.slice(2)))] },
             { ops: [white(P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])), white(P([[x1, y0], [x1 + dx, y0 - dy], [x1 + dx, y1 - dy], [x1, y1]])),
                 black(P([[bx - rb, y0], [bx + rb, y0], [bx + rb, y1], [bx - rb, y1]])), black(P([[x0, by - rb], [x1, by - rb], [x1, by + rb], [x0, by + rb]])),
                 black(P([[x1, by - rb], [x1 + dx, by - rb - dy], [x1 + dx, by + rb - dy], [x1, by + rb]]))] },
-            { ops: [white(loop(-1)), white(loop(1)), white(P(place(lid, lx, ly, lr))), black(P(place([[-14, -16], [14, -16], [14, 16], [-14, 16]], lx, ly, lr)))] },
+            { ops: hang(196, 150, -18) }, { ops: hang(252, 112, 4) }, { ops: hang(482, 132, 10) },
+            { ops: [white(loop(-1)), white(loop(1)), white(P(lid)), white(P(lidTop)),
+                black(P(place([[-12, 0], [12, 0], [12, lh], [-12, lh]], lx, ly, lr))), black(P(place([[-12, 0], [-12 + ld, -ld * 0.7], [12 + ld, -ld * 0.7], [12, 0]], lx, ly, lr)))] },
         ] });
     }
 
@@ -252,9 +264,9 @@ export function catTail() {
 }
 // And a collar with a bell, round the bottom of its face (not where a costume says `collar: false`).
 export function catCollar(SUN) {
-    const { DX, DY, DR } = geometry(SUN), R = DR + 8, bx = DX, by = DY + R + 26;
-    const band = polyline(arcPts(DX, DY, R, R, 28, 152));
-    return { ops: [line(band, 16 + 2 * LINE, { cap: 'butt' }), line(band, 16, { cap: 'butt', color: '#fff' }),
+    const { DX, DY, DR } = geometry(SUN), R = DR + 6, bx = DX, by = DY + R + 24;
+    const band = polyline(arcPts(DX, DY, R, R, 48, 132));
+    return { ops: [line(band, 7 + 12, { cap: 'round' }), line(band, 7, { cap: 'round', color: '#fff' }),
         white(circle(bx, by, 22)), line(`M${r(bx - 21)} ${r(by - 5)}L${r(bx + 21)} ${r(by - 5)}`, 6), black(circle(bx, by + 8, 5)), line(`M${r(bx)} ${r(by + 8)}L${r(bx)} ${r(by + 20)}`, 5)] };
 }
 export const EAR_SCALE = 1.15;
