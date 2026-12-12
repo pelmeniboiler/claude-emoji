@@ -240,6 +240,10 @@ for (const c of COSTUMES) {
         return LIB.png(B);
     }, { c });
     out[`claude.${c.name}`] = { loops: await traced(png) };
+    if (c.alone) {   // a face Symbola hasn't: the emoji alone is that face without the sun, its ring round it, as big as the glyph
+        const own = await page.evaluate(({ c }) => LIB.alone(window.M[c.face], c.layers, c.ring !== false), { c });
+        out[`u${c.cp.toString(16).toUpperCase()}`] = { loops: await traced(own) };
+    }
     // its emoji, drawn here where Symbola has none (`own` its own, `draw` others it also answers to)
     for (const [cp, ops] of [...(c.own ? [[c.cp, c.own]] : []), ...Object.entries(c.draw || {})]) {
         const own = await page.evaluate(({ ops }) => LIB.png(LIB.lay(new Uint8Array(window.M.claude.length), { ops })), { ops });

@@ -9,6 +9,8 @@
 //   🌞 ZWJ 📦 out of a present, its lid held up (🎁 too)    🌞 ZWJ 🔫 a water pistol aimed at you, 😠
 //   🌞 ZWJ 🕎 a chacham: a white kippah and payos    🌞 ZWJ 🕷 a spider, eight eyes (🕸 too)
 //   🌞 ZWJ 🧹 a maid, with her broom (Symbola has no 🧹: that's the broom alone, drawn here)
+//   and the faces Symbola hasn't, drawn on hers: 🧐 🤨 🤩 🤪 🤫 🤬 🤭 🫢 🥱 🤮 🤯 🥰 🥲 🥳 🥴 🥵 🥶 🥸 🥺 🫠 🫡 🫣 🫤 🫥 🫨 🫩 (each
+//   alone too, without the sun)
 // And cats: any Claude, then ZWJ 🐈, gets Symbola's cat ears (😺's) and a tail out from behind its arms, white with
 // a black band by its tip (the ghost just the tail: its ears would be under the sheet). 🌞 ZWJ 🐈 alone is her ^ω^ as a cat; Symbola's cat faces (😸 … 🙀) come with the tail.
 
@@ -271,6 +273,103 @@ export function costumes(SUN) {
                 line(`M${r(DX - 30)} ${r(DY + 30)}Q${r(DX)} ${r(DY + 42)} ${r(DX + 30)} ${r(DY + 30)}`, 7)] },
         ] });
     }
+
+    // Faces Symbola hasn't (they came after it): each one a face of hers with its differences drawn on, like a
+    // costume, after Noto Emoji's designs (drawn here, not taken: CLAUDE stays CC0, Wendy's call). Her eyes
+    // sit at EL and ER, her mouth's line at MY; `wipe` whites out what goes.
+    {
+        const EL = [DX - 37, DY - 37], ER = [DX + 37, DY - 37], MY = DY + 42;
+        const wipe = (d) => ({ d, fill: '#fff' });
+        const rect = (x0, y0, x1, y1) => P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
+        const eyes = wipe(circle(...EL, 30) + circle(...ER, 30)), mouth = wipe(rect(DX - 70, MY - 28, DX + 70, MY + 34));
+        const star = (x, y, R0, R1) => P(Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R1 : R0; return [x + rr * Math.cos(a), y + rr * Math.sin(a)]; }));
+        const heart = (x, y, k) => `M${r(x)} ${r(y + k)}C${r(x - k * 1.7)} ${r(y - k * 0.1)} ${r(x - k * 0.7)} ${r(y - k * 1.3)} ${r(x)} ${r(y - k * 0.4)}C${r(x + k * 0.7)} ${r(y - k * 1.3)} ${r(x + k * 1.7)} ${r(y - k * 0.1)} ${r(x)} ${r(y + k)}Z`;
+        const drop = (x, y, k) => `M${r(x)} ${r(y - k * 1.6)}C${r(x + k * 0.5)} ${r(y - k * 0.6)} ${r(x + k)} ${r(y - k * 0.2)} ${r(x + k)} ${r(y + k * 0.3)}A${r(k)} ${r(k)} 0 0 1 ${r(x - k)} ${r(y + k * 0.3)}C${r(x - k)} ${r(y - k * 0.2)} ${r(x - k * 0.5)} ${r(y - k * 0.6)} ${r(x)} ${r(y - k * 1.6)}Z`;
+        const brow = (x, y, w, lift, deg = 0) => line(polyline(place(arcPts(0, lift, w / 2, lift, 200, 340, 16).map(([u, v]) => [u, v - lift]), x, y, deg)), 7);
+        // a hand over its mouth: a palm at its side, four fingers across
+        // (a mitt, its fingertips rounded at the left, two lines between its fingers)
+        const hand = (x, y) => [white(`M${x + 56} ${y - 20}L${x - 26} ${y - 20}A14 14 0 0 0 ${x - 26} ${y + 6}A14 14 0 0 0 ${x - 26} ${y + 32}L${x + 4} ${y + 32}Q${x + 30} ${y + 58} ${x + 70} ${y + 48}Q${x + 84} ${y + 14} ${x + 56} ${y - 20}Z`, { width: 7 }),
+            line(`M${x - 34} ${y + 6}L${x + 26} ${y + 6}`, 4), line(`M${x - 30} ${y - 7}L${x + 18} ${y - 7}`, 3.5), line(`M${x - 30} ${y + 19}L${x + 18} ${y + 19}`, 3.5)];
+        const face = (name, cp, base, ops, extra = {}) => out.push({ name, cp, face: base, alone: true, ...extra, layers: (Array.isArray(ops[0]) || ops[0].ops ? ops : [ops]).map((o) => (Array.isArray(o) ? { ops: o } : o)) });
+
+        // 🧐 a monocle on its right eye, its chain hanging; that brow down on it, the other up
+        face('monocle', 0x1F9D0, 0x1F610, [[white(circle(...ER, 29), { fill: null }), line(circle(...ER, 29), 8),
+            line(`M${r(ER[0] + 22)} ${r(ER[1] + 20)}Q${r(ER[0] + 60)} ${r(DY + 40)} ${r(ER[0] + 40)} ${r(DY + 130)}`, 5),
+            brow(EL[0], EL[1] - 30, 44, 12), line(`M${r(ER[0] - 26)} ${r(ER[1] - 40)}L${r(ER[0] + 28)} ${r(ER[1] - 34)}`, 7)]]);
+        // 🤨 one brow raised
+        face('eyebrow', 0x1F928, 0x1F610, [brow(EL[0], EL[1] - 34, 44, 14), line(`M${r(ER[0] - 24)} ${r(ER[1] - 26)}L${r(ER[0] + 24)} ${r(ER[1] - 22)}`, 7)]);
+        // 🤩 stars for eyes
+        face('starstruck', 0x1F929, 0x1F600, [[eyes], [black(star(...EL, 30, 13)), black(star(...ER, 30, 13))]]);
+        // 🤪 one eye wide, one small, its tongue out
+        face('zany', 0x1F92A, 0x1F61B, [[eyes], [white(circle(EL[0] - 2, EL[1], 25), { width: 7 }), black(circle(EL[0] + 4, EL[1] + 4, 10)), black(circle(ER[0] + 2, ER[1] - 10, 9))]]);
+        // 🤫 a finger to its lips
+        face('shush', 0x1F92B, 0x1F610, [[mouth], [black(ellipse(DX, MY, 14, 10)), white(ellipse(DX + 18, DY + 132, 42, 34)), ...tube(polyline([[DX + 6, DY + 130], [DX + 6, MY - 18]]), 22)]]);
+        // 🤬 a black bar of swearing over its mouth
+        face('cursing', 0x1F92C, 0x1F620, [[mouth], [black(rect(DX - 58, MY - 20, DX + 58, MY + 24)),
+            ...[-46, -36].map((x) => line(`M${DX + x} ${MY - 13}L${DX + x - 3} ${MY + 17}`, 4, { color: '#fff' })), ...[-6, 6].map((y) => line(`M${DX - 54} ${MY + y}L${DX - 28} ${MY + y}`, 4, { color: '#fff' })),
+            line(`M${DX - 10} ${MY - 13}L${DX - 10} ${MY + 6}`, 5, { color: '#fff' }), { d: circle(DX - 10, MY + 15, 3.5), fill: '#fff' },
+            line(polyline(arcPts(DX + 16, MY + 2, 11, 11, -60, 260)), 4, { color: '#fff' }), { d: circle(DX + 16, MY + 2, 4), fill: '#fff' },
+            line(`M${DX + 34} ${MY - 12}L${DX + 50} ${MY + 14}M${DX + 50} ${MY - 12}L${DX + 34} ${MY + 14}M${DX + 30} ${MY + 1}L${DX + 54} ${MY + 1}`, 4, { color: '#fff' })]]);
+        // 🤭 a hand over its mouth, smiling behind it; 🫢 its eyes wide; 🥱 a yawn
+        face('giggle', 0x1F92D, 0x1F60A, [[mouth], hand(DX - 6, MY - 4)]);
+        face('gasp', 0x1FAE2, 0x1F62E, [[mouth], hand(DX - 6, MY - 4)]);
+        face('yawn', 0x1F971, 0x1F62A, [hand(DX + 6, MY + 4)]);
+        // 🤮 sick, pouring out of its mouth
+        face('vomit', 0x1F92E, 0x1F616, [[mouth], [black(`M${DX - 22} ${MY - 6}Q${DX} ${MY - 24} ${DX + 22} ${MY - 6}L${DX + 46} ${DY + 170}Q${DX} ${DY + 196} ${DX - 46} ${DY + 170}Z`)]]);
+        // 🤯 its head blown open in a cloud
+        {
+            const puffs = [[-92, -96, 30], [-58, -110, 38], [-18, -122, 42], [26, -120, 40], [64, -106, 36], [94, -90, 28], [-36, -160, 34], [12, -168, 38], [56, -150, 30], [-76, -140, 26]].map(([x, y, rr]) => [DX + x, DY + y, rr]);
+            face('mindblown', 0x1F92F, 0x1F632, [[...puffs.map(([x, y, rr]) => line(circle(x, y, rr), 2 * LINE)), ...puffs.map(([x, y, rr]) => ({ d: circle(x, y, rr), fill: '#fff' }))]]);
+        }
+        // 🥰 hearts round it
+        face('hearts', 0x1F970, 0x1F60A, [[white(heart(DX - 118, DY - 92, 26), { width: 8 }), white(heart(DX + 126, DY - 70, 22), { width: 8 }), white(heart(DX - 140, DY + 34, 20), { width: 8 })]]);
+        // 🥲 smiling, a tear
+        face('tear', 0x1F972, 0x1F60A, [[white(drop(ER[0] + 14, ER[1] + 40, 11), { width: 6 })]]);
+        // 🥳 a party hat and a blower
+        {
+            const a0 = 222 * Math.PI / 180, a1 = 266 * Math.PI / 180, b0 = [DX + (DR - 6) * Math.cos(a0), DY + (DR - 6) * Math.sin(a0)], b1 = [DX + (DR - 6) * Math.cos(a1), DY + (DR - 6) * Math.sin(a1)], tip = [DX - 120, DY - 250];
+            const m = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+            const band = (t0, t1) => P([m(b0, tip, t0), m(b0, tip, t1), m(b1, tip, t1), m(b1, tip, t0)]);
+            const horn = [[DX + 36, MY + 2], [DX + 150, MY + 50], [DX + 150, MY + 94], [DX + 30, MY + 22]];
+            face('party', 0x1F973, 0x1F60A, [[white(P([b0, tip, b1])), black(band(0.3, 0.45)), black(band(0.62, 0.76)), white(circle(...tip, 18))],
+                [white(P(horn)), black(P([m(horn[0], horn[1], 0.45), m(horn[0], horn[1], 0.6), m(horn[3], horn[2], 0.6), m(horn[3], horn[2], 0.45)])), white(ellipse(DX + 156, MY + 72, 14, 28))]]);
+        }
+        // 🥴 woozy: one eye drooping shut, one wide, a wavy mouth
+        face('woozy', 0x1F974, 0x1F610, [[eyes, mouth], [line(polyline(arcPts(EL[0], EL[1] - 8, 20, 14, 20, 160, 16)), 8), black(circle(ER[0], ER[1] - 6, 19)),
+            line(polyline(Array.from({ length: 41 }, (_, i) => [DX - 52 + i * 2.6, MY + 4 + 9 * Math.sin(i / 40 * Math.PI * 3)])), 8)]]);
+        // 🥵 hot: dripping with sweat
+        face('hot', 0x1F975, 0x1F62B, [[white(drop(DX - 80, DY - 10, 12), { width: 6 }), white(drop(DX + 82, DY + 4, 12), { width: 6 }), white(drop(DX + 66, DY - 66, 10), { width: 6 })]]);
+        // 🥶 cold: icicles from its brow
+        face('cold', 0x1F976, 0x1F62C, [[...[-54, -30, -6, 18, 42].map((x, i) => { const top = DY - Math.sqrt(DR * DR - (DX + x - DX) ** 2) + 4, len = [22, 34, 26, 36, 20][i]; return black(P([[DX + x - 10, top - 6], [DX + x + 10, top - 6], [DX + x, top + len]])); })]]);
+        // 🥸 a disguise: glasses, a big nose, a moustache, bushy brows
+        face('disguise', 0x1F978, 0x1F642, [[line(circle(...EL, 27), 7), line(circle(...ER, 27), 7), line(`M${EL[0] + 27} ${EL[1]}L${ER[0] - 27} ${ER[1]}`, 7),
+            black(rect(EL[0] - 28, EL[1] - 50, EL[0] + 26, EL[1] - 36)), black(rect(ER[0] - 26, ER[1] - 50, ER[0] + 28, ER[1] - 36))],
+            [white(circle(DX, DY + 10, 22), { width: 7 })],
+            [black(`M${DX} ${DY + 30}Q${DX - 30} ${DY + 26} ${DX - 58} ${DY + 46}Q${DX - 30} ${DY + 54} ${DX} ${DY + 42}Q${DX + 30} ${DY + 54} ${DX + 58} ${DY + 46}Q${DX + 30} ${DY + 26} ${DX} ${DY + 30}Z`)]]);
+        // 🥺 pleading: big shining eyes, brows up
+        face('pleading', 0x1F97A, 0x1F641, [[eyes], [black(circle(...EL, 25)), black(circle(...ER, 25)), { d: circle(EL[0] - 8, EL[1] - 8, 8) + circle(ER[0] - 8, ER[1] - 8, 8), fill: '#fff' },
+            line(`M${EL[0] - 26} ${EL[1] - 34}L${EL[0] + 20} ${EL[1] - 46}M${ER[0] + 26} ${ER[1] - 34}L${ER[0] - 20} ${ER[1] - 46}`, 7)]]);
+        // 🫠 melting: running off its chin
+        face('melting', 0x1FAE0, 0x1F642, [[...tube(polyline([[DX - 46, DY + 70], [DX - 46, DY + 150]]), 30), ...tube(polyline([[DX + 22, DY + 76], [DX + 22, DY + 186]]), 36), ...tube(polyline([[DX + 74, DY + 52], [DX + 74, DY + 116]]), 22)]]);
+        // 🫡 a salute at its brow
+        face('salute', 0x1FAE1, 0x1F642, [[white(P(place([[-70, -22], [70, -22], [70, 22], [-70, 22]], DX + 96, DY - 96, -32)), { width: 8 }),
+            ...[-30, 0, 30].map((u) => line(polyline(place([[u, -22], [u, 6]], DX + 96, DY - 96, -32)), 5))]]);
+        // 🫣 peeking between its fingers
+        // (two hands up over its face, fingers spread, its right eye peeking out between them)
+        const paw = (x, y, angs, len) => [...angs.flatMap((a, i) => tube(polyline([[x, y], [x + len[i] * Math.cos(a * Math.PI / 180), y + len[i] * Math.sin(a * Math.PI / 180)]]), 20)), white(ellipse(x, y + 8, 34, 38), { width: 7 })];
+        face('peeking', 0x1FAE3, 0x1F610, [[mouth], paw(DX - 40, DY + 66, [-122, -106, -90, -76], [96, 118, 118, 100]), paw(DX + 100, DY + 72, [-112, -96, -80, -64], [88, 104, 100, 84])]);
+        // 🫤 its mouth askew
+        face('diagonal', 0x1FAE4, 0x1F610, [[mouth], [line(`M${DX - 46} ${MY + 12}L${DX + 46} ${MY - 10}`, 9)]]);
+        // 🫥 dotted: its ring broken into dashes, its eyes and mouth dotted
+        face('dotted', 0x1FAE5, 0x1F610, [[eyes, mouth], [...Array.from({ length: 16 }, (_, i) => line(polyline(arcPts(DX, DY, DR - 13, DR - 13, i * 22.5 + 4, i * 22.5 + 14, 6)), 6)),
+            ...[EL, ER].flatMap(([x, y]) => Array.from({ length: 6 }, (_, i) => black(circle(x + 15 * Math.cos(i * Math.PI / 3), y + 15 * Math.sin(i * Math.PI / 3), 4)))),
+            ...[-36, -12, 12, 36].map((x) => line(`M${DX + x - 6} ${MY}L${DX + x + 6} ${MY}`, 7))]], { ring: false });
+        // 🫨 shaking
+        face('shaking', 0x1FAE8, 0x1F632, [[line(polyline(arcPts(DX, DY, DR - 16, DR - 16, 150, 210, 16)), 6), line(polyline(arcPts(DX, DY, DR - 16, DR - 16, -30, 30, 16)), 6),
+            line(polyline(arcPts(DX, DY, DR - 30, DR - 30, 160, 200, 12)), 6), line(polyline(arcPts(DX, DY, DR - 30, DR - 30, -20, 20, 12)), 6)]]);
+        // 🫩 bags under its eyes
+        face('tired', 0x1FAE9, 0x1F610, [[...[EL, ER].flatMap(([x, y]) => [line(polyline(arcPts(x, y + 4, 22, 18, 30, 150, 16)), 5), line(polyline(arcPts(x, y + 8, 24, 26, 40, 140, 16)), 5)])]]);
+    }
     return out;
 }
 
@@ -353,6 +452,24 @@ export function pageLib({ SUN, GAP, PARTS, EAR_LINE }) {
         for (let i = 0; i < W * H; i++) o[i] = (B[i] && !S[i] && !(layer.hide && i < layer.hide * W)) || ink[i] ? 1 : 0;
         return o;
     };
+    // A face alone: its disc and a ring round it (ringed as Symbola's are, about), the layers laid on that, then the
+    // whole of it scaled up to fill the glyph (smoothly, then cut at half grey, so its edges stay round).
+    const alone = (B, layers, ring = true) => {
+        const RING = 12;
+        let A = B.map((b, i) => (R[i] <= DR ? b : ring && R[i] <= DR + RING ? 1 : 0));
+        for (const l of layers) A = lay(A, l);
+        let x0 = W, y0 = H, x1 = 0, y1 = 0;
+        for (let i = 0; i < W * H; i++) if (A[i]) { const x = i % W, y = (i - x) / W; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        const src = new OffscreenCanvas(W, H), sg = src.getContext('2d'), im = sg.createImageData(W, H);
+        for (let i = 0; i < W * H; i++) { const v = A[i] ? 0 : 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+        sg.putImageData(im, 0, 0);
+        const k = Math.min(W * 0.92 / (x1 - x0 + 1), H * 0.92 / (y1 - y0 + 1)), c = new OffscreenCanvas(W, H), g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+        g.drawImage(src, x0, y0, x1 - x0 + 1, y1 - y0 + 1, (W - (x1 - x0 + 1) * k) / 2, (H - (y1 - y0 + 1) * k) / 2, (x1 - x0 + 1) * k, (y1 - y0 + 1) * k);
+        const d = g.getImageData(0, 0, W, H).data, o = new Uint8Array(W * H);
+        for (let i = 0; i < W * H; i++) o[i] = d[i * 4] < 128 ? 1 : 0;
+        return png(o);
+    };
     // The cat's ears: 😺's (what lay outside its ring on the sun), as triangles: each one's tip, and the outer edges of
     // its two sides where they meet the ring, its sides carried on straight to the face, so that the white inside
     // each ear runs into the face's white in a triangle (Wendy); white inside, its two sides black, GAP round it.
@@ -391,5 +508,5 @@ export function pageLib({ SUN, GAP, PARTS, EAR_LINE }) {
         g.putImageData(im, 0, 0);
         return c.convertToBlob({ type: 'image/png' }).then((b) => new Promise((res) => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); }));
     };
-    return { raster, enclosed, grow, lay, ears, png };
+    return { raster, enclosed, grow, lay, ears, png, alone };
 }
