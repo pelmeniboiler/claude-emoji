@@ -502,7 +502,7 @@ export function pageLib({ SUN, GAP, PARTS, EAR_LINE }) {
         if (layer.plain) { for (let i = 0; i < W * H; i++) o[i] = B[i] || ink[i] ? 1 : 0; return o; }
         if (layer.erase) { const e = raster([{ d: layer.erase, fill: '#000' }]).paint; B = B.map((b, i) => (b && !e[i] ? 1 : 0)); }
         const S = grow(layer.open ? paint : enclosed(paint), GAP);
-        if (layer.outside) { const k = raster([{ d: layer.outside, fill: '#000' }]).paint; for (let i = 0; i < W * H; i++) if (k[i]) { S[i] = 0; ink[i] = 0; } }
+        if (layer.outside) { const k = raster([{ d: layer.outside, fill: '#000' }]).paint; for (let i = 0; i < W * H; i++) { S[i] = 0; if (k[i]) ink[i] = 0; } }   // (no white round it: black on the sun's black)
         if (layer.only) { const k = raster([{ d: layer.only, fill: '#000' }]).paint; if (layer.onlyMask) { const e = grow(layer.onlyMask, GAP + 4); for (let i = 0; i < W * H; i++) k[i] |= e[i]; } if (layer.onlyAlso) { const e = grow(raster(layer.onlyAlso).paint, GAP + 4); for (let i = 0; i < W * H; i++) k[i] |= e[i]; } for (let i = 0; i < W * H; i++) S[i] &= k[i]; }
         for (let i = 0; i < W * H; i++) o[i] = (B[i] && !S[i] && !(layer.hide && i < layer.hide * W)) || ink[i] ? 1 : 0;
         return o;
