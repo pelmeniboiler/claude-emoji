@@ -256,11 +256,14 @@ const CATS = new Set([...Object.keys(faces).filter((cp) => +cp >= 0x1F638 && +cp
 for (const key of process.env.NOCAT ? [] : await page.evaluate(() => Object.keys(window.M))) {
     const png = await page.evaluate(({ key, tail, hasEars, collar, front }) => {
         let B = LIB.lay(window.M[key], tail);
-        if (collar) {   // (and what the costume holds in front, its arms or what pours, laid again over the collar)
-            B = LIB.lay(B, collar);
-            for (const l of front) B = LIB.lay(B, l.only ? { ...l, onlyAlso: collar.ops } : l);
-        }
+        if (collar) B = LIB.lay(B, collar);
+        const before = B;
         if (!hasEars) B = LIB.ears(B, window.EARS);
+        // what the costume holds in front (its arms, what pours, a cloud) laid again over the collar and the ears
+        if (collar || !hasEars) {
+            const earsAt = B.map((b, i) => (b !== before[i] ? 1 : 0));
+            for (const l of front) B = LIB.lay(B, l.only ? { ...l, onlyAlso: collar ? collar.ops : null, onlyMask: earsAt } : l);
+        }
         return LIB.png(B);
     }, { key, tail: TAILS[key] || tail, hasEars: CATS.has(key), collar: NOCOLLAR.has(key) ? null : collar, front: FRONT[key] || [] });
     out[`${key}.cat`] = { loops: await traced(png) };

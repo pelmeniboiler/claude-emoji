@@ -344,9 +344,9 @@ export function costumes(SUN) {
             const zy = DY - 76, zx = Math.sqrt((DR + 14) ** 2 - (zy - DY) ** 2), zig = Array.from({ length: 11 }, (_, i) => [DX - zx + i * 2 * zx / 10, zy + (i % 2 ? -10 : 8)]);
             const cap = P([...zig, ...arcPts(DX, DY, DR + 14, DR + 14, Math.atan2(zy - DY, zx) * 180 / Math.PI, Math.atan2(zy - DY, -zx) * 180 / Math.PI, 24)]);
             const shard = (x, y, deg) => white(P(place([[-9, 8], [10, 6], [0, -12]], x, y, deg)), { width: 6 });
-            face('mindblown', 0x1F92F, 0x1F632, [[{ d: cap, fill: '#fff' }, line(polyline(zig), 8)],
-                [...puffs.map(([x, y, rr]) => line(circle(x, y, rr), 2 * LINE)), ...puffs.map(([x, y, rr]) => ({ d: circle(x, y, rr), fill: '#fff' })),
-                    shard(DX - 132, DY - 92, 20), shard(DX + 136, DY - 86, -30), shard(DX - 118, DY - 200, -10), shard(DX + 122, DY - 196, 40)]]);
+            face('mindblown', 0x1F92F, 0x1F632, [{ front: true, ops: [{ d: cap, fill: '#fff' }, line(polyline(zig), 8)] },
+                { front: true, ops: [...puffs.map(([x, y, rr]) => line(circle(x, y, rr), 2 * LINE)), ...puffs.map(([x, y, rr]) => ({ d: circle(x, y, rr), fill: '#fff' })),
+                    shard(DX - 132, DY - 92, 20), shard(DX + 136, DY - 86, -30), shard(DX - 118, DY - 200, -10), shard(DX + 122, DY - 196, 40)] }]);
         }
         // 🥰 hearts round it
         face('hearts', 0x1F970, 0x1F60A, [[white(heart(DX - 118, DY - 92, 26), { width: 8 }), white(heart(DX + 126, DY - 70, 22), { width: 8 }), white(heart(DX - 140, DY + 34, 20), { width: 8 })]]);
@@ -399,11 +399,16 @@ export function costumes(SUN) {
                 { plain: true, sun: true, ops: drips2.flatMap(([x, y, len]) => [black(`M${x - 18} ${y - 12}Q${x - 9} ${y + 2} ${x - 9} ${y + len * 0.6}L${x - 10} ${y + len}L${x + 10} ${y + len}L${x + 9} ${y + len * 0.6}Q${x + 9} ${y + 2} ${x + 18} ${y - 12}Z`), black(circle(x, y + len, 14))]) }]);
         }
         // 🫡 a salute, a tentacle at its brow
-        face('salute', 0x1FAE1, 0x1F642, [unarm([345]), { front: true, only: disc, ops: bend(345, at(345, DR + 110), [DX + 80, DY - 112], [DX - 16, DY - 78], 92, 50) }]);
+        {   // (its arm round behind its face, only its tip over its brow, above its eyes)
+            const pts = bez(at(345, DR + 30), [[DX + 156, DY - 46], [DX + 120, DY - 112], [DX - 34, DY - 84]]), n = pts.length;
+            const k = pts.findIndex((p) => Math.hypot(p[0] - DX, p[1] - DY) < DR + 4), w = (i) => 92 + (50 - 92) * i / (n - 1);
+            face('salute', 0x1FAE1, 0x1F642, [unarm([345]), { under: true, ops: [black(circle(...at(345, DR + 36), 57)), ...tentacle(pts, 92, 50)] },
+                { front: true, only: disc, ops: tentacle(pts.slice(k), w(k), 50) }]);
+        }
         // 🫣 peeking between its fingers
         // (two tentacles up over its face, its right eye peeking out between them)
         face('peeking', 0x1FAE3, 0x1F610, [unarm([124, 63]), [mouth], { front: true, only: disc, ops: [...bend(124, at(124, DR + 70), [DX - 60, DY + 40], [DX - 34, DY - 62], 92, 60),
-            ...bend(63, at(63, DR + 70), [DX + 100, DY + 40], [DX + 92, DY - 54], 84, 52)] }], { tail: catTail(bez([200, 482], [[168, 620], [70, 704], [34, 606]])) });
+            ...bend(63, at(63, DR + 70), [DX + 100, DY + 40], [DX + 92, DY - 54], 84, 52)] }], { tail: catTail(bez([334, 470], [[316, 600], [236, 700], [130, 640]])) });
 
         // 🫤 its mouth askew
         face('diagonal', 0x1FAE4, 0x1F610, [[mouth], [line(`M${DX - 46} ${MY + 12}L${DX + 46} ${MY - 10}`, 9)]]);
@@ -497,7 +502,7 @@ export function pageLib({ SUN, GAP, PARTS, EAR_LINE }) {
         if (layer.plain) { for (let i = 0; i < W * H; i++) o[i] = B[i] || ink[i] ? 1 : 0; return o; }
         if (layer.erase) { const e = raster([{ d: layer.erase, fill: '#000' }]).paint; B = B.map((b, i) => (b && !e[i] ? 1 : 0)); }
         const S = grow(layer.open ? paint : enclosed(paint), GAP);
-        if (layer.only) { const k = raster([{ d: layer.only, fill: '#000' }]).paint; if (layer.onlyAlso) { const e = grow(raster(layer.onlyAlso).paint, GAP + 4); for (let i = 0; i < W * H; i++) k[i] |= e[i]; } for (let i = 0; i < W * H; i++) S[i] &= k[i]; }
+        if (layer.only) { const k = raster([{ d: layer.only, fill: '#000' }]).paint; if (layer.onlyMask) { const e = grow(layer.onlyMask, GAP + 4); for (let i = 0; i < W * H; i++) k[i] |= e[i]; } if (layer.onlyAlso) { const e = grow(raster(layer.onlyAlso).paint, GAP + 4); for (let i = 0; i < W * H; i++) k[i] |= e[i]; } for (let i = 0; i < W * H; i++) S[i] &= k[i]; }
         for (let i = 0; i < W * H; i++) o[i] = (B[i] && !S[i] && !(layer.hide && i < layer.hide * W)) || ink[i] ? 1 : 0;
         return o;
     };
