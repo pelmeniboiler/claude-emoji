@@ -240,6 +240,10 @@ for (const c of COSTUMES) {
         return LIB.png(B);
     }, { c });
     out[`claude.${c.name}`] = { loops: await traced(png) };
+    if (c.alone) {   // a face Symbola hasn't: the emoji alone is that face without the sun, its ring round it, as big as the glyph
+        const own = await page.evaluate(({ c }) => LIB.alone(window.M[c.face], c.layers, c.ring !== false), { c });
+        out[`u${c.cp.toString(16).toUpperCase()}`] = { loops: await traced(own) };
+    }
     // its emoji, drawn here where Symbola has none (`own` its own, `draw` others it also answers to)
     for (const [cp, ops] of [...(c.own ? [[c.cp, c.own]] : []), ...Object.entries(c.draw || {})]) {
         const own = await page.evaluate(({ ops }) => LIB.png(LIB.lay(new Uint8Array(window.M.claude.length), { ops })), { ops });
@@ -247,14 +251,21 @@ for (const c of COSTUMES) {
     }
 }
 const tail = catTail(), TAILS = Object.fromEntries(COSTUMES.filter((c) => c.tail).map((c) => [`claude.${c.name}`, c.tail])), collar = catCollar(SUN), NOCOLLAR = new Set(COSTUMES.filter((c) => c.collar === false).map((c) => `claude.${c.name}`));
+const FRONT = Object.fromEntries(COSTUMES.map((c) => [`claude.${c.name}`, c.layers.filter((l) => l.front)]));
 const CATS = new Set([...Object.keys(faces).filter((cp) => +cp >= 0x1F638 && +cp <= 0x1F640), ...COSTUMES.filter((c) => c.ears === false).map((c) => `claude.${c.name}`)]);   // (those with ears of their own, or none)
 for (const key of process.env.NOCAT ? [] : await page.evaluate(() => Object.keys(window.M))) {
-    const png = await page.evaluate(({ key, tail, hasEars, collar }) => {
+    const png = await page.evaluate(({ key, tail, hasEars, collar, front }) => {
         let B = LIB.lay(window.M[key], tail);
         if (collar) B = LIB.lay(B, collar);
+        const before = B;
         if (!hasEars) B = LIB.ears(B, window.EARS);
+        // what the costume holds in front (its arms, what pours, a cloud) laid again over the collar and the ears
+        if (collar || !hasEars) {
+            const earsAt = B.map((b, i) => (b !== before[i] ? 1 : 0));
+            for (const l of front) B = LIB.lay(B, l.only ? { ...l, onlyAlso: collar ? collar.ops : null, onlyMask: earsAt } : l);
+        }
         return LIB.png(B);
-    }, { key, tail: TAILS[key] || tail, hasEars: CATS.has(key), collar: NOCOLLAR.has(key) ? null : collar });
+    }, { key, tail: TAILS[key] || tail, hasEars: CATS.has(key), collar: NOCOLLAR.has(key) ? null : collar, front: FRONT[key] || [] });
     out[`${key}.cat`] = { loops: await traced(png) };
 }
 out._costumes = COSTUMES.map(({ name, cp, also }) => ({ name, cp, also: also || [] }));

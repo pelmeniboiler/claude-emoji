@@ -20,7 +20,8 @@ or on the web:
     font-family: 'CLAUDE';
     src: url('https://cdn.jsdelivr.net/gh/pelmeniboiler/claude-emoji@1/dist/CLAUDE.woff2') format('woff2');
     unicode-range: U+200D, U+2600, U+2639-263A, U+273B, U+FE0F, U+1F31E, U+1F381, U+1F408, U+1F47B,
-                   U+1F4A2, U+1F4E6, U+1F52B-1F52C, U+1F54E, U+1F577-1F578, U+1F600-1F644, U+1F910-1F927, U+1F9EA, U+1F9F9;
+                   U+1F4A2, U+1F4E6, U+1F52B-1F52C, U+1F54E, U+1F577-1F578, U+1F600-1F644, U+1F910-1F92F,
+                   U+1F970-1F976, U+1F978, U+1F97A, U+1F9D0, U+1F9EA, U+1F9F9, U+1FAE0-1FAE5, U+1FAE8-1FAE9;
 }
 body { font-family: 'CLAUDE', sans-serif; }
 ```
