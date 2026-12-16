@@ -399,10 +399,10 @@ export function costumes(SUN) {
                 { plain: true, sun: true, ops: drips2.flatMap(([x, y, len]) => [black(`M${x - 18} ${y - 12}Q${x - 9} ${y + 2} ${x - 9} ${y + len * 0.6}L${x - 10} ${y + len}L${x + 10} ${y + len}L${x + 9} ${y + len * 0.6}Q${x + 9} ${y + 2} ${x + 18} ${y - 12}Z`), black(circle(x, y + len, 14))]) }]);
         }
         // 🫡 a salute, a tentacle at its brow
-        {   // (its arm round behind its face, only its tip over its brow, above its eyes)
+        {   // (its arm in front of the sun but behind the white of its face, only its tip over its brow, above its eyes)
             const pts = bez(at(345, DR + 30), [[DX + 156, DY - 46], [DX + 120, DY - 112], [DX - 34, DY - 84]]), n = pts.length;
             const k = pts.findIndex((p) => Math.hypot(p[0] - DX, p[1] - DY) < DR + 4), w = (i) => 92 + (50 - 92) * i / (n - 1);
-            face('salute', 0x1FAE1, 0x1F642, [unarm([345]), { under: true, ops: [black(circle(...at(345, DR + 36), 57)), ...tentacle(pts, 92, 50)] },
+            face('salute', 0x1FAE1, 0x1F642, [unarm([345]), { front: true, outside: disc, ops: [black(circle(...at(345, DR + 36), 57)), ...tentacle(pts, 92, 50)] },
                 { front: true, only: disc, ops: tentacle(pts.slice(k), w(k), 50) }]);
         }
         // 🫣 peeking between its fingers
@@ -502,6 +502,7 @@ export function pageLib({ SUN, GAP, PARTS, EAR_LINE }) {
         if (layer.plain) { for (let i = 0; i < W * H; i++) o[i] = B[i] || ink[i] ? 1 : 0; return o; }
         if (layer.erase) { const e = raster([{ d: layer.erase, fill: '#000' }]).paint; B = B.map((b, i) => (b && !e[i] ? 1 : 0)); }
         const S = grow(layer.open ? paint : enclosed(paint), GAP);
+        if (layer.outside) { const k = raster([{ d: layer.outside, fill: '#000' }]).paint; for (let i = 0; i < W * H; i++) if (k[i]) { S[i] = 0; ink[i] = 0; } }
         if (layer.only) { const k = raster([{ d: layer.only, fill: '#000' }]).paint; if (layer.onlyMask) { const e = grow(layer.onlyMask, GAP + 4); for (let i = 0; i < W * H; i++) k[i] |= e[i]; } if (layer.onlyAlso) { const e = grow(raster(layer.onlyAlso).paint, GAP + 4); for (let i = 0; i < W * H; i++) k[i] |= e[i]; } for (let i = 0; i < W * H; i++) S[i] &= k[i]; }
         for (let i = 0; i < W * H; i++) o[i] = (B[i] && !S[i] && !(layer.hide && i < layer.hide * W)) || ink[i] ? 1 : 0;
         return o;
