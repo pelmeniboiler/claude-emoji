@@ -293,6 +293,12 @@ export function costumes(SUN) {
         const wipe = (d) => ({ d, fill: '#fff' });
         const rect = (x0, y0, x1, y1) => P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
         const disc = circle(DX, DY, DR);
+        // A hand: one of its own arms (the one at about deg), taken out of the sun and bent from its root to `to`
+        // through c1, c2 (its root stays: the tentacle grows from it).
+        const at = (deg, rr) => { const a = tip(deg).a * Math.PI / 180; return [DX + rr * Math.cos(a), DY + rr * Math.sin(a)]; };
+        const unarm = (degs) => ({ erase: degs.map((deg) => { const a = tip(deg).a; const p = (rr, d) => [DX + rr * Math.cos((a + d) * Math.PI / 180), DY + rr * Math.sin((a + d) * Math.PI / 180)];
+            return P([...arcPts(DX, DY, DR + 50, DR + 50, a - 18, a + 18, 6), p(DR + 140, 15), p(420, 13), p(420, -13), p(DR + 140, -15)]); }).join(''), ops: [] });
+        const bend = (deg, c1, c2, to, w0 = 92, w1 = 56) => [black(circle(...at(deg, DR + 36), w0 * 0.62)), ...tentacle(bez(at(deg, DR + 30), [c1, c2, to]), w0, w1)];
         const eyes = wipe(circle(...EL, 30) + circle(...ER, 30)), mouth = wipe(rect(DX - 70, MY - 28, DX + 70, MY + 34));
         const star = (x, y, R0, R1) => P(Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R1 : R0; return [x + rr * Math.cos(a), y + rr * Math.sin(a)]; }));
         const heart = (x, y, k) => `M${r(x)} ${r(y + k)}C${r(x - k * 1.7)} ${r(y - k * 0.1)} ${r(x - k * 0.7)} ${r(y - k * 1.3)} ${r(x)} ${r(y - k * 0.4)}C${r(x + k * 0.7)} ${r(y - k * 1.3)} ${r(x + k * 1.7)} ${r(y - k * 0.1)} ${r(x)} ${r(y + k)}Z`;
@@ -310,8 +316,8 @@ export function costumes(SUN) {
         face('starstruck', 0x1F929, 0x1F600, [[eyes], [black(star(...EL, 30, 13)), black(star(...ER, 30, 13))]]);
         // 🤪 one eye wide, one small (both outlined), its tongue out
         face('zany', 0x1F92A, 0x1F61B, [[eyes], [white(circle(EL[0] - 2, EL[1], 25), { width: 7 }), black(circle(EL[0] + 4, EL[1] + 4, 10)), white(circle(ER[0] + 2, ER[1] - 10, 13), { width: 6 }), black(circle(ER[0] + 4, ER[1] - 8, 6))]]);
-        // 🤫 a tentacle to its lips
-        face('shush', 0x1F92B, 0x1F610, [[mouth], [black(ellipse(DX, MY, 12, 9))], { only: disc, ops: tentacle(bez([DX + 14, DY + 200], [[DX + 10, DY + 140], [DX + 2, DY + 90], [DX + 4, MY - 16]]), 86, 56) }]);
+        // 🤫 a tentacle to its lips (its lowest arm, bent up)
+        face('shush', 0x1F92B, 0x1F610, [unarm([94]), [mouth], [black(ellipse(DX, MY, 12, 9))], { only: disc, ops: bend(94, at(94, DR + 70), [DX + 6, DY + 90], [DX + 4, MY - 16], 88, 56) }]);
         // 🤬 a black bar of swearing over its mouth
         face('cursing', 0x1F92C, 0x1F620, [[mouth], [black(rect(DX - 58, MY - 20, DX + 58, MY + 24)),
             ...[-46, -36].map((x) => line(`M${DX + x} ${MY - 13}L${DX + x - 3} ${MY + 17}`, 4, { color: '#fff' })), ...[-6, 6].map((y) => line(`M${DX - 54} ${MY + y}L${DX - 28} ${MY + y}`, 4, { color: '#fff' })),
@@ -319,10 +325,10 @@ export function costumes(SUN) {
             line(polyline(arcPts(DX + 16, MY + 2, 11, 11, -60, 260)), 4, { color: '#fff' }), { d: circle(DX + 16, MY + 2, 4), fill: '#fff' },
             line(`M${DX + 34} ${MY - 12}L${DX + 50} ${MY + 14}M${DX + 50} ${MY - 12}L${DX + 34} ${MY + 14}M${DX + 30} ${MY + 1}L${DX + 54} ${MY + 1}`, 4, { color: '#fff' })]]);
         // 🤭 a tentacle over its mouth, smiling behind it; 🫢 its eyes wide; 🥱 a yawn
-        const overMouth = (k) => ({ only: disc, ops: tentacle(bez([DX + k * 130, DY + 110], [[DX + k * 90, DY + 84], [DX + k * 44, MY + 20], [DX - k * 24, MY]]), 96, 62) });
-        face('giggle', 0x1F92D, 0x1F60A, [[mouth], overMouth(1)]);
-        face('gasp', 0x1FAE2, 0x1F62E, [[mouth], overMouth(1)]);
-        face('yawn', 0x1F971, 0x1F62A, [overMouth(-1)]);
+        const overMouth = (k) => { const deg = k > 0 ? 39 : 148, o = at(deg, DR + 90); return [unarm([deg]), { only: disc, ops: bend(deg, o, [DX + k * 70, MY + 40], [DX - k * 24, MY], 92, 60) }]; };
+        face('giggle', 0x1F92D, 0x1F60A, [[mouth], ...overMouth(1)]);
+        face('gasp', 0x1FAE2, 0x1F62E, [[mouth], ...overMouth(1)]);
+        face('yawn', 0x1F971, 0x1F62A, overMouth(-1));
         {   // 🤮 sick, pouring out and splashing (white, outlined, bits in it)
             const stream = `M${DX - 20} ${MY}Q${DX} ${MY - 10} ${DX + 20} ${MY}L${DX + 34} ${DY + 160}L${DX - 34} ${DY + 160}Z`;
             const splash = [stream, ellipse(DX, DY + 172, 112, 22), `M${DX - 70} ${DY + 166}Q${DX - 96} ${DY + 130} ${DX - 120} ${DY + 124}Q${DX - 94} ${DY + 150} ${DX - 40} ${DY + 160}Z`,
@@ -372,8 +378,8 @@ export function costumes(SUN) {
             black(rect(EL[0] - 28, EL[1] - 50, EL[0] + 26, EL[1] - 36)), black(rect(ER[0] - 26, ER[1] - 50, ER[0] + 28, ER[1] - 36))],
             [white(circle(DX, DY + 10, 22), { width: 7 })],
             [black(`M${DX} ${DY + 26}Q${DX - 34} ${DY + 18} ${DX - 62} ${DY + 50}Q${DX - 40} ${DY + 68} ${DX} ${DY + 52}Q${DX + 40} ${DY + 68} ${DX + 62} ${DY + 50}Q${DX + 34} ${DY + 18} ${DX} ${DY + 26}Z`)]]);
-        // 🥺 pleading: big eyes, two shines in each, brows up
-        face('pleading', 0x1F97A, 0x1F641, [[wipe(circle(...EL, 40) + circle(...ER, 40))], [black(circle(EL[0], EL[1] + 4, 32)), black(circle(ER[0], ER[1] + 4, 32)),
+        // 🥺 pleading: big eyes, two shines in each, brows up, a small frown
+        face('pleading', 0x1F97A, 0x1F641, [[wipe(circle(...EL, 40) + circle(...ER, 40)), mouth], [line(polyline(arcPts(DX, MY + 18, 20, 13, 205, 335, 16)), 7), black(circle(EL[0], EL[1] + 4, 32)), black(circle(ER[0], ER[1] + 4, 32)),
             { d: circle(EL[0] - 10, EL[1] - 6, 11) + circle(ER[0] - 10, ER[1] - 6, 11) + circle(EL[0] + 11, EL[1] + 15, 5) + circle(ER[0] + 11, ER[1] + 15, 5), fill: '#fff' },
             line(`M${EL[0] - 28} ${EL[1] - 40}L${EL[0] + 18} ${EL[1] - 54}M${ER[0] + 28} ${ER[1] - 40}L${ER[0] - 18} ${ER[1] - 54}`, 7)]]);
         // 🫠 melting
@@ -390,11 +396,11 @@ export function costumes(SUN) {
             face('melting', 0x1FAE0, 0x1F642, [[{ d: fill, fill: '#fff' }, line(edge, 8)]]);
         }
         // 🫡 a salute, a tentacle at its brow
-        face('salute', 0x1FAE1, 0x1F642, [{ only: disc, ops: tentacle(bez([DX + 150, DY - 6], [[DX + 100, DY - 52], [DX + 50, DY - 78], [DX - 14, DY - 76]]), 88, 50) }]);
+        face('salute', 0x1FAE1, 0x1F642, [unarm([345]), { only: disc, ops: bend(345, at(345, DR + 110), [DX + 80, DY - 112], [DX - 16, DY - 78], 92, 50) }]);
         // 🫣 peeking between its fingers
         // (two tentacles up over its face, its right eye peeking out between them)
-        face('peeking', 0x1FAE3, 0x1F610, [[mouth], { only: disc, ops: [...tentacle(bez([DX - 50, DY + 210], [[DX - 52, DY + 120], [DX - 40, DY + 20], [DX - 34, DY - 62]]), 92, 60),
-            ...tentacle(bez([DX + 100, DY + 210], [[DX + 104, DY + 120], [DX + 96, DY + 20], [DX + 92, DY - 54]]), 80, 52)] }]);
+        face('peeking', 0x1FAE3, 0x1F610, [unarm([124, 63]), [mouth], { only: disc, ops: [...bend(124, at(124, DR + 70), [DX - 60, DY + 40], [DX - 34, DY - 62], 92, 60),
+            ...bend(63, at(63, DR + 70), [DX + 100, DY + 40], [DX + 92, DY - 54], 84, 52)] }]);
 
         // 🫤 its mouth askew
         face('diagonal', 0x1FAE4, 0x1F610, [[mouth], [line(`M${DX - 46} ${MY + 12}L${DX + 46} ${MY - 10}`, 9)]]);
