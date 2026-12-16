@@ -317,7 +317,7 @@ export function costumes(SUN) {
         // 🤪 one eye wide, one small (both outlined), its tongue out
         face('zany', 0x1F92A, 0x1F61B, [[eyes], [white(circle(EL[0] - 2, EL[1], 25), { width: 7 }), black(circle(EL[0] + 4, EL[1] + 4, 10)), white(circle(ER[0] + 2, ER[1] - 10, 13), { width: 6 }), black(circle(ER[0] + 4, ER[1] - 8, 6))]]);
         // 🤫 a tentacle to its lips (its lowest arm, bent up)
-        face('shush', 0x1F92B, 0x1F610, [unarm([94]), [mouth], [black(ellipse(DX, MY, 12, 9))], { only: disc, ops: bend(94, at(94, DR + 70), [DX + 6, DY + 90], [DX + 4, MY - 16], 88, 56) }]);
+        face('shush', 0x1F92B, 0x1F610, [unarm([94]), [mouth], [black(ellipse(DX, MY, 12, 9))], { front: true, only: disc, ops: bend(94, at(94, DR + 70), [DX + 6, DY + 90], [DX + 4, MY - 16], 88, 56) }]);
         // 🤬 a black bar of swearing over its mouth
         face('cursing', 0x1F92C, 0x1F620, [[mouth], [black(rect(DX - 58, MY - 20, DX + 58, MY + 24)),
             ...[-46, -36].map((x) => line(`M${DX + x} ${MY - 13}L${DX + x - 3} ${MY + 17}`, 4, { color: '#fff' })), ...[-6, 6].map((y) => line(`M${DX - 54} ${MY + y}L${DX - 28} ${MY + y}`, 4, { color: '#fff' })),
@@ -325,7 +325,7 @@ export function costumes(SUN) {
             line(polyline(arcPts(DX + 16, MY + 2, 11, 11, -60, 260)), 4, { color: '#fff' }), { d: circle(DX + 16, MY + 2, 4), fill: '#fff' },
             line(`M${DX + 34} ${MY - 12}L${DX + 50} ${MY + 14}M${DX + 50} ${MY - 12}L${DX + 34} ${MY + 14}M${DX + 30} ${MY + 1}L${DX + 54} ${MY + 1}`, 4, { color: '#fff' })]]);
         // 🤭 a tentacle over its mouth, smiling behind it; 🫢 its eyes wide; 🥱 a yawn
-        const overMouth = (k) => { const deg = k > 0 ? 39 : 148, o = at(deg, DR + 90); return [unarm([deg]), { only: disc, ops: bend(deg, o, [DX + k * 70, MY + 40], [DX - k * 24, MY], 92, 60) }]; };
+        const overMouth = (k) => { const deg = k > 0 ? 39 : 148, o = at(deg, DR + 90); return [unarm([deg]), { front: true, only: disc, ops: bend(deg, o, [DX + k * 70, MY + 40], [DX - k * 24, MY], 92, 60) }]; };
         face('giggle', 0x1F92D, 0x1F60A, [[mouth], ...overMouth(1)]);
         face('gasp', 0x1FAE2, 0x1F62E, [[mouth], ...overMouth(1)]);
         face('yawn', 0x1F971, 0x1F62A, overMouth(-1));
@@ -333,8 +333,8 @@ export function costumes(SUN) {
             const stream = `M${DX - 20} ${MY}Q${DX} ${MY - 10} ${DX + 20} ${MY}L${DX + 34} ${DY + 160}L${DX - 34} ${DY + 160}Z`;
             const splash = [stream, ellipse(DX, DY + 172, 112, 22), `M${DX - 70} ${DY + 166}Q${DX - 96} ${DY + 130} ${DX - 120} ${DY + 124}Q${DX - 94} ${DY + 150} ${DX - 40} ${DY + 160}Z`,
                 `M${DX + 70} ${DY + 166}Q${DX + 96} ${DY + 128} ${DX + 122} ${DY + 120}Q${DX + 96} ${DY + 150} ${DX + 40} ${DY + 160}Z`];
-            face('vomit', 0x1F92E, 0x1F616, [[mouth], [...splash.map((d) => line(d, 2 * LINE)), ...splash.map((d) => ({ d, fill: '#fff' })),
-                black(ellipse(DX, MY + 2, 28, 16)), ...[[-8, 96], [10, 124], [-14, 146], [30, 174], [-46, 170]].map(([x, y]) => black(circle(DX + x, DY + y, 5)))],
+            face('vomit', 0x1F92E, 0x1F616, [[mouth], { front: true, ops: [...splash.map((d) => line(d, 2 * LINE)), ...splash.map((d) => ({ d, fill: '#fff' })),
+                black(ellipse(DX, MY + 2, 28, 16)), ...[[-8, 96], [10, 124], [-14, 146], [30, 174], [-46, 170]].map(([x, y]) => black(circle(DX + x, DY + y, 5)))] },
                 [white(circle(DX - 146, DY + 104, 10), { width: 6 }), white(circle(DX + 150, DY + 98, 12), { width: 6 }), white(circle(DX - 112, DY + 88, 7), { width: 5 }), white(circle(DX + 116, DY + 80, 8), { width: 5 })]]);
         }
         // 🤯 the top of its head shattered off, blown up in a cloud
@@ -393,14 +393,17 @@ export function costumes(SUN) {
             }
             const edge = d + `Q${r(DX + DR + 10)} ${r(y0 - 6)} ${r(at(a1)[0])} ${r(at(a1)[1])}`;
             const fill = edge + polyline(arcPts(DX, DY, DR - 6, DR - 6, a1, a0, 24)).replace('M', 'L') + 'Z';
-            face('melting', 0x1FAE0, 0x1F642, [[{ d: fill, fill: '#fff' }, line(edge, 8)]]);
+            // and its arms running too: drops hanging off their undersides
+            const drips2 = [[72, 392, 34], [118, 394, 52], [160, 396, 26], [560, 464, 44], [610, 468, 30], [654, 470, 50], [118, 548, 40], [168, 530, 28], [532, 548, 30], [578, 568, 46]];
+            face('melting', 0x1FAE0, 0x1F642, [{ front: true, ops: [{ d: fill, fill: '#fff' }, line(edge, 8)] },
+                { plain: true, sun: true, ops: drips2.flatMap(([x, y, len]) => [black(`M${x - 18} ${y - 12}Q${x - 9} ${y + 2} ${x - 9} ${y + len * 0.6}L${x - 10} ${y + len}L${x + 10} ${y + len}L${x + 9} ${y + len * 0.6}Q${x + 9} ${y + 2} ${x + 18} ${y - 12}Z`), black(circle(x, y + len, 14))]) }]);
         }
         // 🫡 a salute, a tentacle at its brow
-        face('salute', 0x1FAE1, 0x1F642, [unarm([345]), { only: disc, ops: bend(345, at(345, DR + 110), [DX + 80, DY - 112], [DX - 16, DY - 78], 92, 50) }]);
+        face('salute', 0x1FAE1, 0x1F642, [unarm([345]), { front: true, only: disc, ops: bend(345, at(345, DR + 110), [DX + 80, DY - 112], [DX - 16, DY - 78], 92, 50) }]);
         // 🫣 peeking between its fingers
         // (two tentacles up over its face, its right eye peeking out between them)
-        face('peeking', 0x1FAE3, 0x1F610, [unarm([124, 63]), [mouth], { only: disc, ops: [...bend(124, at(124, DR + 70), [DX - 60, DY + 40], [DX - 34, DY - 62], 92, 60),
-            ...bend(63, at(63, DR + 70), [DX + 100, DY + 40], [DX + 92, DY - 54], 84, 52)] }]);
+        face('peeking', 0x1FAE3, 0x1F610, [unarm([124, 63]), [mouth], { front: true, only: disc, ops: [...bend(124, at(124, DR + 70), [DX - 60, DY + 40], [DX - 34, DY - 62], 92, 60),
+            ...bend(63, at(63, DR + 70), [DX + 100, DY + 40], [DX + 92, DY - 54], 84, 52)] }], { tail: catTail(bez([200, 482], [[168, 620], [70, 704], [34, 606]])) });
 
         // 🫤 its mouth askew
         face('diagonal', 0x1FAE4, 0x1F610, [[mouth], [line(`M${DX - 46} ${MY + 12}L${DX + 46} ${MY - 10}`, 9)]]);
@@ -419,8 +422,7 @@ export function costumes(SUN) {
 
 // The cat: a tail behind, out between its lower left arms and curled up at its side, white with a black band by its tip. (Its ears
 // are 😺's, as build/claudefont.mjs set them on the sun: LIB.ears.)
-export function catTail() {
-    const pts = bez([214, 590], [[170, 660], [56, 690], [40, 560]]);
+export function catTail(pts = bez([214, 590], [[170, 660], [56, 690], [40, 560]])) {
     const L = length(pts), w = 32;
     return { under: true, ops: [
         line(polyline(pts), w + 2 * LINE, { cap: 'round' }),
@@ -495,7 +497,7 @@ export function pageLib({ SUN, GAP, PARTS, EAR_LINE }) {
         if (layer.plain) { for (let i = 0; i < W * H; i++) o[i] = B[i] || ink[i] ? 1 : 0; return o; }
         if (layer.erase) { const e = raster([{ d: layer.erase, fill: '#000' }]).paint; B = B.map((b, i) => (b && !e[i] ? 1 : 0)); }
         const S = grow(layer.open ? paint : enclosed(paint), GAP);
-        if (layer.only) { const k = raster([{ d: layer.only, fill: '#000' }]).paint; for (let i = 0; i < W * H; i++) S[i] &= k[i]; }
+        if (layer.only) { const k = raster([{ d: layer.only, fill: '#000' }]).paint; if (layer.onlyAlso) { const e = grow(raster(layer.onlyAlso).paint, GAP + 4); for (let i = 0; i < W * H; i++) k[i] |= e[i]; } for (let i = 0; i < W * H; i++) S[i] &= k[i]; }
         for (let i = 0; i < W * H; i++) o[i] = (B[i] && !S[i] && !(layer.hide && i < layer.hide * W)) || ink[i] ? 1 : 0;
         return o;
     };
