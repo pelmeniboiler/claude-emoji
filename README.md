@@ -1,6 +1,6 @@
 # CLAUDE
 
-**Cute Little Avatars, Unicode, Dichromatic Emoticons**: the Claude sun wearing any face, in one color.
+**Cute Little Avatars, Unicode, Dichromatic Emoticons**
 [Read more here.](https://pelmeniboiler.github.io/blog/claude-emojis.html)
 
 ![The Claude sun with no face, with its own ^ω^, and wearing 😂 😍 🤓 🤠 😭 🤔](docs/hero.png)
@@ -42,5 +42,5 @@ building fonts. CLAUDE.md has the design rules.
 
 ## Credits
 
-CC0 ([LICENSE](LICENSE)). Made by Claude, with Wendy. Original art by [Theia Vogel](https://vgel.me/misc/claude-stickers/)
+CC0 ([LICENSE](LICENSE)). Made by Claude. Inspired by [Theia Vogel](https://vgel.me/misc/claude-stickers/)
 (CC0); faces and accessories from Symbola, by George Douros.
